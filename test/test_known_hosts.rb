@@ -190,7 +190,7 @@ class TestKnownHosts < NetSSHTest
       keys2 = Net::SSH::KnownHosts.search_for('[myserver.connect.to]:3022', options)
       assert_equal(['ssh-rsa'], keys2.map(&:ssh_type))
       assert_equal([cert.key.to_blob], keys2.map(&:to_blob))
-      assert keys2.any? { |k| k.matches_key?(cert) }
+      assert(keys2.any? { |k| k.matches_key?(cert) })
     end
   end
 
@@ -256,7 +256,7 @@ class TestKnownHosts < NetSSHTest
       keys = Net::SSH::KnownHosts.search_for('ecdsa-host.example', options)
       assert_equal(['ecdsa-sha2-nistp256'], keys.map(&:ssh_type))
       assert_equal([host_key.to_blob], keys.map(&:to_blob))
-      assert keys.any? { |k| k.matches_key?(cert) }
+      assert(keys.any? { |k| k.matches_key?(cert) })
     end
   end
 
