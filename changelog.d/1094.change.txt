@@ -1,0 +1,1 @@
+No longer require `strscan`, which net-ssh does not use; code relying on net-ssh to load StringScanner must `require "strscan"` itself.
