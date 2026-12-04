@@ -6,6 +6,7 @@ require 'net/ssh/transport/constants'
 require 'net/ssh/transport/hmac'
 require 'net/ssh/transport/kex'
 require 'net/ssh/transport/kex/curve25519_sha256_loader'
+require 'net/ssh/transport/kex/mlkem768_x25519_sha256_loader'
 require 'net/ssh/transport/server_version'
 require 'net/ssh/authentication/ed25519_loader'
 require 'net/ssh/authentication/security_key'
@@ -80,6 +81,7 @@ module Net
             'curve25519-sha256@libssh.org'
           )
         end
+        DEFAULT_ALGORITHMS[:kex].unshift('mlkem768x25519-sha256') if Net::SSH::Transport::Kex::MLKEM768X25519Sha256Loader::LOADED
 
         # Define all algorithms, with the deprecated, supported by Net::SSH.
         ALGORITHMS = {
