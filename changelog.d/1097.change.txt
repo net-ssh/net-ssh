@@ -1,0 +1,1 @@
+Added the `mlkem768x25519-sha256` post-quantum hybrid key exchange (OpenSSH's default since 10.0). It is offered first when an ML-KEM-768 backend is available: the optional `net-ssh-ext` gem, or an `openssl` gem with KEM support.
