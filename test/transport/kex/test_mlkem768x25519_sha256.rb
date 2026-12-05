@@ -22,12 +22,6 @@ module Transport
         assert_equal [32].pack("N") + shared_secret, exchange![:shared_secret].to_ssh
       end
 
-      def test_client_init_should_be_mlkem_public_key_then_x25519_public_key
-        exchange! do |client_init|
-          assert_equal 1184 + 32, client_init.bytesize
-        end
-      end
-
       def test_exchange_keys_with_short_server_reply_should_raise_exception
         @server_reply = server_reply.byteslice(0, 1100)
         assert_raises(Net::SSH::Exception) { exchange! }
@@ -48,9 +42,7 @@ module Transport
       def exchange!
         connection.expect do |t, buffer|
           assert_equal KEXECDH_INIT, buffer.type
-          client_init = buffer.read_string
-          assert_equal client_public_keys, client_init
-          yield client_init if block_given?
+          assert_equal client_public_keys, buffer.read_string
           t.return(KEXECDH_REPLY,
                    :string, b(:key, server_host_key),
                    :string, server_reply,

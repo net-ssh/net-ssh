@@ -29,7 +29,6 @@ module Net
 
           def self.supported?
             OpenSSL::PKey::PKey.method_defined?(:decapsulate) &&
-              OpenSSL::PKey.respond_to?(:new_raw_public_key) &&
               OpenSSL::PKey.generate_key(MLKEM).is_a?(OpenSSL::PKey::PKey)
           rescue OpenSSL::PKey::PKeyError
             false
@@ -58,9 +57,8 @@ module Net
               raise Net::SSH::Exception, "invalid mlkem768x25519-sha256 server reply length #{server_reply.bytesize}"
             end
 
-            reply = server_reply.b
-            ciphertext = reply.byteslice(0, MLKEM_CIPHERTEXT_BYTES)
-            server_x25519 = OpenSSL::PKey.new_raw_public_key(X25519, reply.byteslice(MLKEM_CIPHERTEXT_BYTES, X25519_KEY_BYTES))
+            ciphertext = server_reply.byteslice(0, MLKEM_CIPHERTEXT_BYTES)
+            server_x25519 = OpenSSL::PKey.new_raw_public_key(X25519, server_reply.byteslice(MLKEM_CIPHERTEXT_BYTES, X25519_KEY_BYTES))
 
             SharedSecret.new(digester.digest(ecdh.mlkem.decapsulate(ciphertext) + ecdh.x25519.derive(server_x25519)))
           end
