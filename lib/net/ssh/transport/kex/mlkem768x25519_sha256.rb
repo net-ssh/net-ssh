@@ -1,5 +1,6 @@
 require 'openssl'
 require 'net/ssh/transport/kex/abstract5656'
+require 'net/ssh/transport/kex/curve25519_sha256_loader'
 
 module Net
   module SSH
@@ -9,7 +10,8 @@ module Net
         # post-quantum hybrid key-exchange algorithm: ML-KEM-768 combined with
         # X25519. (defined in https://datatracker.ietf.org/doc/draft-ietf-sshm-mlkem-hybrid-kex/)
         #
-        # Needs OpenSSL 3.5 or later and an openssl gem with
+        # Takes ML-KEM-768 from the net-ssh-ext gem when it is installed, otherwise
+        # needs OpenSSL 3.5 or later and an openssl gem with
         # OpenSSL::PKey::PKey#decapsulate.
         class Mlkem768X25519Sha256 < Abstract5656
           MLKEM = "ML-KEM-768"
@@ -27,7 +29,31 @@ module Net
             end
           end
 
-          def self.supported?
+          # Gives a net-ssh-ext ML-KEM-768 key pair the OpenSSL::PKey methods this class uses
+          NetSSHExtKey = Struct.new(:key_pair) do
+            def self.generate
+              new(Net::SSH::Ext::MLKEM768::KeyPair.generate)
+            end
+
+            def raw_public_key
+              key_pair.public_key
+            end
+
+            def decapsulate(ciphertext)
+              key_pair.decapsulate(ciphertext)
+            end
+          end
+
+          def self.net_ssh_ext_supported?
+            return false unless Curve25519Sha256Loader::LOADED
+
+            require 'net/ssh/ext'
+            true
+          rescue LoadError
+            false
+          end
+
+          def self.openssl_supported?
             return false unless OpenSSL::PKey::PKey.method_defined?(:decapsulate)
 
             OpenSSL::PKey.generate_key(MLKEM)
@@ -36,7 +62,23 @@ module Net
             false
           end
 
-          SUPPORTED = supported?
+          def self.generate_openssl_mlkem_key
+            OpenSSL::PKey.generate_key(MLKEM)
+          end
+
+          class << self
+            # Makes each ML-KEM-768 key; prefers net-ssh-ext, since installing it is how a user asks for it
+            attr_accessor :mlkem_key_generator
+          end
+
+          self.mlkem_key_generator =
+            if net_ssh_ext_supported?
+              NetSSHExtKey.method(:generate)
+            elsif openssl_supported?
+              method(:generate_openssl_mlkem_key)
+            end
+
+          SUPPORTED = !mlkem_key_generator.nil?
 
           def digester
             OpenSSL::Digest::SHA256
@@ -45,7 +87,7 @@ module Net
           private
 
           def generate_key
-            Keys.new(OpenSSL::PKey.generate_key(MLKEM), OpenSSL::PKey.generate_key(X25519))
+            Keys.new(self.class.mlkem_key_generator.call, OpenSSL::PKey.generate_key(X25519))
           end
 
           ## string   C_INIT, the client's ML-KEM-768 public key followed by its X25519 public key
