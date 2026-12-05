@@ -28,8 +28,10 @@ module Net
           end
 
           def self.supported?
-            OpenSSL::PKey::PKey.method_defined?(:decapsulate) &&
-              OpenSSL::PKey.generate_key(MLKEM).is_a?(OpenSSL::PKey::PKey)
+            return false unless OpenSSL::PKey::PKey.method_defined?(:decapsulate)
+
+            OpenSSL::PKey.generate_key(MLKEM)
+            true
           rescue OpenSSL::PKey::PKeyError
             false
           end
