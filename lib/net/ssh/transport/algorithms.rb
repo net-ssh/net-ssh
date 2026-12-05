@@ -81,6 +81,8 @@ module Net
           )
         end
 
+        DEFAULT_ALGORITHMS[:kex].unshift('mlkem768x25519-sha256') if Net::SSH::Transport::Kex::Mlkem768X25519Sha256::SUPPORTED
+
         # Define all algorithms, with the deprecated, supported by Net::SSH.
         ALGORITHMS = {
           host_key: DEFAULT_ALGORITHMS[:host_key] +
