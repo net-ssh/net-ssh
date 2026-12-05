@@ -1,0 +1,1 @@
+Add the mlkem768x25519-sha256 post-quantum hybrid key exchange (ML-KEM-768 + X25519), offered first when OpenSSL has ML-KEM (3.5 or later) and the openssl gem has OpenSSL::PKey::PKey#decapsulate
