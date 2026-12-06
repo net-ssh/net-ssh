@@ -137,6 +137,18 @@ module Net
 
           result = String.new
           decompressor.inflate(data) { |chunk| append_decompressed(result, chunk) }
+          # The zlib gem stops inflating when the input is used up and its output
+          # buffer is exactly full, even if zlib still holds output. Packets
+          # compressed with Z_PARTIAL_FLUSH, as OpenSSH sends them, can end there.
+          # Inflating with no input and Z_FINISH (nil) returns the rest. JRuby
+          # doesn't stop early, and its avail_out is always 0, so skip it there.
+          while RUBY_ENGINE != "jruby" && decompressor.avail_out.zero? && !decompressor.finished?
+            begin
+              decompressor.inflate(nil) { |chunk| append_decompressed(result, chunk) }
+            rescue Zlib::BufError
+              # Expected: the stream does not end here, so Z_FINISH reports a buffer error.
+            end
+          end
           append_decompressed(result, decompressor.flush_next_out)
         end
 
