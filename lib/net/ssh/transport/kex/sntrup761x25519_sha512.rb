@@ -32,7 +32,7 @@ module Net
             return false unless Curve25519Sha256Loader::LOADED
 
             require 'net/ssh/ext'
-            defined?(Net::SSH::Ext::SNTRUP761) ? true : false
+            Net::SSH::Ext.const_defined?(:SNTRUP761)
           rescue LoadError
             false
           end

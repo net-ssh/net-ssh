@@ -7,7 +7,7 @@ module Transport
       include Net::SSH::Transport::Constants
 
       def setup
-        skip 'net-ssh-ext with sntrup761 is not installed' unless Net::SSH::Transport::Kex::Sntrup761X25519Sha512::SUPPORTED
+        skip 'net-ssh-ext with sntrup761 is not installed' unless subject::SUPPORTED
       end
 
       def test_exchange_keys_should_return_expected_results_when_successful
@@ -39,6 +39,10 @@ module Transport
 
       private
 
+      def subject
+        Net::SSH::Transport::Kex::Sntrup761X25519Sha512
+      end
+
       def exchange!
         connection.expect do |t, buffer|
           assert_equal KEXECDH_INIT, buffer.type
@@ -56,7 +60,7 @@ module Transport
       end
 
       def kex
-        @kex ||= Net::SSH::Transport::Kex::Sntrup761X25519Sha512.new(algorithms, connection, packet_data)
+        @kex ||= subject.new(algorithms, connection, packet_data)
       end
 
       def algorithms
@@ -90,8 +94,9 @@ module Transport
       # sntrup761 key and derive the X25519 secret
       def encapsulation
         @encapsulation ||= begin
-          x25519 = OpenSSL::PKey.new_raw_public_key('X25519', client_public_keys.byteslice(1158, 32))
-          ciphertext, sntrup761_secret = Net::SSH::Ext::SNTRUP761.encapsulate(client_public_keys.byteslice(0, 1158))
+          public_key_bytes = Net::SSH::Ext::SNTRUP761::PUBLIC_KEY_BYTES
+          x25519 = OpenSSL::PKey.new_raw_public_key('X25519', client_public_keys.byteslice(public_key_bytes, 32))
+          ciphertext, sntrup761_secret = Net::SSH::Ext::SNTRUP761.encapsulate(client_public_keys.byteslice(0, public_key_bytes))
           [ciphertext, sntrup761_secret + server_x25519.derive(x25519)]
         end
       end
