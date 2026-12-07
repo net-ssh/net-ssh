@@ -169,7 +169,7 @@ module Transport
       end
 
       def setup
-        skip 'X25519 is not available' unless Net::SSH::Transport::Kex::Curve25519Sha256Loader::LOADED
+        skip 'X25519 is not available' unless subject.x25519_supported?
         use_mlkem_key_generator -> { StandInKey.new(SecureRandom.random_bytes(1184)) }
       end
 
