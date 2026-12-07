@@ -8,6 +8,7 @@ require 'net/ssh/transport/kex'
 require 'net/ssh/transport/kex/curve25519_sha256_loader'
 require 'net/ssh/transport/server_version'
 require 'net/ssh/authentication/ed25519_loader'
+require 'net/ssh/authentication/mldsa44_ed25519'
 require 'net/ssh/authentication/security_key'
 
 module Net
@@ -72,6 +73,14 @@ module Net
             'ssh-ed25519-cert-v01@openssh.com',
             'ssh-ed25519'
           )
+        end
+        # Preferred to the other plain keys, after certificates, as in OpenSSH's
+        # default order.
+        if Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+          %i[host_key pubkey_algorithms].each do |kind|
+            algorithms = DEFAULT_ALGORITHMS[kind]
+            algorithms.insert(algorithms.index { |alg| !alg.include?('-cert-') }, 'ssh-mldsa44-ed25519')
+          end
         end
 
         if Net::SSH::Transport::Kex::Curve25519Sha256Loader::LOADED

@@ -117,6 +117,10 @@ module Authentication
       session.authenticate("next service", "username")
     end
 
+    def test_default_keys_include_mldsa44_ed25519
+      assert_includes session.send(:default_keys), "~/.ssh/id_mldsa44_ed25519"
+    end
+
     def test_does_not_use_default_keys_if_keys_are_present_in_options
       File.stubs(:file?).returns(false)
 

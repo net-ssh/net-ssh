@@ -37,6 +37,7 @@ Weak algorithms are still supported as opt-ins, so legacy servers such as embedd
 
 | Name                                     | Support                | Details  |
 |------------------------------------------|------------------------|----------|
+| ssh-mldsa44-ed25519                      | OK                     | Post-quantum hybrid of ML-DSA-44 and Ed25519; needs OpenSSL 3.5 or later |
 | ssh-ed25519                              | OK                     | Backed by Ruby OpenSSL raw Ed25519 APIs (`openssl >= 3.2.0`) |
 | ssh-ed25519-cert-v01@openssh.com         | OK                     | Backed by Ruby OpenSSL raw Ed25519 APIs (`openssl >= 3.2.0`) |
 | ecdsa-sha2-nistp521/384/256              | OK                     | [using weak elliptic curves](https://safecurves.cr.yp.to/) |
@@ -166,7 +167,7 @@ ruby -ropenssl -e 'puts OpenSSL::VERSION; puts OpenSSL::OPENSSL_VERSION'
 
 If `openssl` cannot be required, rebuild Ruby with OpenSSL support or install the Ruby `openssl` gem separately.
 
-Ed25519, curve25519-sha256, and chacha20-poly1305@openssh.com support also require an OpenSSL backend with Ed25519, X25519, ChaCha20, and Poly1305 enabled.
+Ed25519, curve25519-sha256, and chacha20-poly1305@openssh.com support also require an OpenSSL backend with Ed25519, X25519, ChaCha20, and Poly1305 enabled. ssh-mldsa44-ed25519 support requires OpenSSL 3.5 or later, with ML-DSA-44 and Ed25519 enabled.
 
 ## INSTALL:
 
@@ -197,7 +198,7 @@ gem install net-ssh -P HighSecurity
 If you don't add the public key, you'll see an error like "Couldn't verify data signature".
 If you're still having trouble let me know and I'll give you a hand.
 
-Ed25519 public key auth is backed by Ruby OpenSSL. The `bcrypt_pbkdf` gem is only needed when loading bcrypt-encrypted OpenSSH private keys.
+Ed25519 and ssh-mldsa44-ed25519 public key auth is backed by Ruby OpenSSL. The `bcrypt_pbkdf` gem is only needed when loading bcrypt-encrypted OpenSSH private keys.
 
 ```sh
 gem install bcrypt_pbkdf
