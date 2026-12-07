@@ -81,6 +81,14 @@ module Net
           )
         end
 
+        if Net::SSH::Transport::Kex::Sntrup761X25519Sha512::SUPPORTED
+          DEFAULT_ALGORITHMS[:kex].unshift(
+            'sntrup761x25519-sha512',
+            'sntrup761x25519-sha512@openssh.com'
+          )
+        end
+
+        # After sntrup761, so ML-KEM comes first, as in OpenSSH
         DEFAULT_ALGORITHMS[:kex].unshift('mlkem768x25519-sha256') if Net::SSH::Transport::Kex::Mlkem768X25519Sha256::SUPPORTED
 
         # Define all algorithms, with the deprecated, supported by Net::SSH.
