@@ -254,6 +254,46 @@ module Authentication
       assert_equal ["good"], result.map(&:comment)
     end
 
+    def test_identities_should_return_mldsa44_ed25519_ones
+      skip "ML-DSA-44/Ed25519 is not available" unless Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+
+      mldsa = Net::SSH::Authentication::MLDSA44Ed25519::PrivKey.new("\x01" * 64).public_key
+
+      socket.expect do |s, type, _buffer|
+        assert_equal SSH2_AGENT_REQUEST_IDENTITIES, type
+        s.return(SSH2_AGENT_IDENTITIES_ANSWER, :long, 1, :string, mldsa.to_blob, :string, "mldsa")
+      end
+
+      result = agent.identities
+      assert_equal 1, result.size
+      assert_equal "ssh-mldsa44-ed25519", result.first.ssh_type
+      assert_equal mldsa.to_blob, result.first.to_blob
+      assert_equal "mldsa", result.first.comment
+    end
+
+    def test_identities_should_ignore_mldsa44_ed25519_ones_when_mldsa44_ed25519_is_unavailable
+      mldsa = Net::SSH::Buffer.from(:string, "ssh-mldsa44-ed25519", :string, "\x01" * 1344)
+
+      socket.expect do |s, type, _buffer|
+        assert_equal SSH2_AGENT_REQUEST_IDENTITIES, type
+        s.return(SSH2_AGENT_IDENTITIES_ANSWER, :long, 2, :string, mldsa, :string, "mldsa", :string, Net::SSH::Buffer.from(:key, key), :string, "good")
+      end
+
+      result = with_mldsa44_ed25519_supported(false) { agent.identities }
+      assert_equal ["good"], result.map(&:comment)
+    end
+
+    def with_mldsa44_ed25519_supported(supported)
+      mod = Net::SSH::Authentication::MLDSA44Ed25519
+      original = mod::SUPPORTED
+      mod.send(:remove_const, :SUPPORTED)
+      mod.const_set(:SUPPORTED, supported)
+      yield
+    ensure
+      mod.send(:remove_const, :SUPPORTED)
+      mod.const_set(:SUPPORTED, original)
+    end
+
     def test_identities_should_ignore_invalid_ones
       key1 = key
       key2_bad = Net::SSH::Buffer.new(String.new)
@@ -436,6 +476,24 @@ module Authentication
       end
 
       agent.add_identity(ed25519, "foobar")
+    end
+
+    def test_add_mldsa44_ed25519_identity
+      skip "ML-DSA-44/Ed25519 is not available" unless Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+
+      mldsa = Net::SSH::Authentication::MLDSA44Ed25519::PrivKey.new("\x01" * 64)
+      socket.expect do |s, type, buffer|
+        assert_equal SSH2_AGENT_ADD_IDENTITY, type
+        assert_equal "ssh-mldsa44-ed25519", buffer.read_string
+        assert_equal mldsa.public_key_bytes, buffer.read_string
+        assert_equal mldsa.private_key_bytes, buffer.read_string
+        assert_equal 'foobar', buffer.read_string
+        assert buffer.eof?
+
+        s.return(SSH_AGENT_SUCCESS)
+      end
+
+      agent.add_identity(mldsa, "foobar")
     end
 
     def test_add_ed25519_cert_identity

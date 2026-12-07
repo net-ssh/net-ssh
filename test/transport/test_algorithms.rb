@@ -18,7 +18,7 @@ module Transport
     end
 
     def test_constructor_should_build_default_list_of_preferred_algorithms
-      assert_equal ed_ec_host_keys + rsa_host_keys, algorithms[:host_key]
+      assert_equal default_host_keys, algorithms[:host_key]
       assert_equal default_kex, algorithms[:kex]
       assert_equal chacha_poly_cipher + %w[aes256-ctr aes192-ctr aes128-ctr aes256-gcm@openssh.com aes128-gcm@openssh.com], algorithms[:encryption]
       assert_equal %w[hmac-sha2-512-etm@openssh.com hmac-sha2-256-etm@openssh.com hmac-sha1-etm@openssh.com hmac-sha2-512 hmac-sha2-256 hmac-sha1], algorithms[:hmac]
@@ -27,7 +27,7 @@ module Transport
     end
 
     def test_constructor_should_build_complete_list_of_algorithms_with_append_all_supported_algorithms
-      assert_equal ed_ec_host_keys + rsa_host_keys + sha1_rsa_host_keys + %w[ssh-dss], algorithms(append_all_supported_algorithms: true)[:host_key]
+      assert_equal default_host_keys + sha1_rsa_host_keys + %w[ssh-dss], algorithms(append_all_supported_algorithms: true)[:host_key]
       assert_equal mlkem_kex + x25519_kex + ec_kex + %w[diffie-hellman-group-exchange-sha256 diffie-hellman-group14-sha256 diffie-hellman-group14-sha1 diffie-hellman-group-exchange-sha1 diffie-hellman-group1-sha1], algorithms(append_all_supported_algorithms: true)[:kex]
       assert_equal chacha_poly_cipher + %w[aes256-ctr aes192-ctr aes128-ctr aes256-gcm@openssh.com aes128-gcm@openssh.com aes256-cbc aes192-cbc aes128-cbc rijndael-cbc@lysator.liu.se blowfish-ctr blowfish-cbc cast128-ctr cast128-cbc 3des-ctr 3des-cbc idea-cbc], algorithms(append_all_supported_algorithms: true)[:encryption]
       assert_equal %w[hmac-sha2-512-etm@openssh.com hmac-sha2-256-etm@openssh.com hmac-sha1-etm@openssh.com hmac-sha2-512 hmac-sha2-256 hmac-sha1 hmac-sha2-512-96 hmac-sha2-256-96 hmac-sha1-96 hmac-ripemd160 hmac-ripemd160@openssh.com hmac-md5 hmac-md5-96], algorithms(append_all_supported_algorithms: true)[:hmac]
@@ -81,7 +81,7 @@ module Transport
     def test_plus_ssh_rsa_from_config_enables_ssh_rsa_for_pubkey_and_host_key
       config = Net::SSH::Config.translate(Net::SSH::Config.load('test/configs/pubkey_accepted_algorithms', 'sha1'))
       assert_equal default_pubkey_algorithms + %w[ssh-rsa], algorithms(config)[:pubkey_algorithms]
-      assert_equal ed_ec_host_keys + rsa_host_keys + %w[ssh-rsa], algorithms[:host_key]
+      assert_equal default_host_keys + %w[ssh-rsa], algorithms[:host_key]
     end
 
     def test_pubkey_accepted_algorithms_from_config_supports_removals_with_wildcard
@@ -102,7 +102,7 @@ module Transport
     end
 
     def test_constructor_with_preferred_host_key_type_should_put_preferred_host_key_type_first
-      assert_equal %w[ssh-dss] + ed_ec_host_keys + rsa_host_keys + sha1_rsa_host_keys, algorithms(host_key: "ssh-dss", append_all_supported_algorithms: true)[:host_key]
+      assert_equal %w[ssh-dss] + default_host_keys + sha1_rsa_host_keys, algorithms(host_key: "ssh-dss", append_all_supported_algorithms: true)[:host_key]
     end
 
     def test_constructor_with_known_hosts_reporting_known_host_key_should_use_that_host_key_type
@@ -110,7 +110,7 @@ module Transport
         "net.ssh.test,127.0.0.1",
         { user_known_hosts_file: "/dev/null", global_known_hosts_file: "/dev/null" }
       ).returns([stub("key", ssh_type: "ssh-dss")])
-      assert_equal %w[ssh-dss] + ed_ec_host_keys + rsa_host_keys, algorithms[:host_key]
+      assert_equal %w[ssh-dss] + default_host_keys, algorithms[:host_key]
     end
 
     def test_constructor_should_not_offer_sha1_rsa_host_keys_by_default
@@ -118,7 +118,7 @@ module Transport
     end
 
     def test_constructor_with_host_key_append_should_enable_ssh_rsa
-      assert_equal ed_ec_host_keys + rsa_host_keys + %w[ssh-rsa], algorithms(host_key: '+ssh-rsa')[:host_key]
+      assert_equal default_host_keys + %w[ssh-rsa], algorithms(host_key: '+ssh-rsa')[:host_key]
     end
 
     def test_constructor_with_explicit_ssh_rsa_host_key_should_use_only_that
@@ -160,7 +160,7 @@ module Transport
 
     def ed_host_keys
       if Net::SSH::Authentication::ED25519Loader::LOADED
-        %w[ssh-ed25519-cert-v01@openssh.com ssh-ed25519]
+        %w[ssh-ed25519-cert-v01@openssh.com] + mldsa_host_keys + %w[ssh-ed25519]
       else
         []
       end
@@ -183,12 +183,24 @@ module Transport
       %w[rsa-sha2-512 rsa-sha2-256]
     end
 
+    def mldsa_host_keys
+      if Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+        %w[ssh-mldsa44-ed25519]
+      else
+        []
+      end
+    end
+
+    def default_host_keys
+      ed_ec_host_keys + rsa_host_keys
+    end
+
     def sha1_rsa_host_keys
       %w[ssh-rsa-cert-v01@openssh.com ssh-rsa-cert-v00@openssh.com ssh-rsa]
     end
 
     def test_constructor_with_unrecognized_host_key_type_should_return_whats_supported
-      assert_equal ed_ec_host_keys + rsa_host_keys + sha1_rsa_host_keys + %w[ssh-dss],
+      assert_equal default_host_keys + sha1_rsa_host_keys + %w[ssh-dss],
                    algorithms(host_key: "bogus ssh-rsa", append_all_supported_algorithms: true)[:host_key]
     end
 
@@ -703,7 +715,7 @@ module Transport
       kex = options[:kex] || default_kex.join(',')
       kex += ',ext-info-c' unless options[:rekey]
       assert_equal kex, buffer.read_string
-      assert_equal options[:host_key] || (ed_ec_host_keys + rsa_host_keys).join(','), buffer.read_string
+      assert_equal options[:host_key] || default_host_keys.join(','), buffer.read_string
       assert_equal options[:encryption_client] || "#{chacha_poly_cipher_str}aes256-ctr,aes192-ctr,aes128-ctr,aes256-gcm@openssh.com,aes128-gcm@openssh.com", buffer.read_string
       assert_equal options[:encryption_server] || "#{chacha_poly_cipher_str}aes256-ctr,aes192-ctr,aes128-ctr,aes256-gcm@openssh.com,aes128-gcm@openssh.com", buffer.read_string
       assert_equal options[:hmac_client] || 'hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha1-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,hmac-sha1', buffer.read_string
@@ -729,11 +741,12 @@ module Transport
     def default_pubkey_algorithms
       %w[ssh-ed25519-cert-v01@openssh.com
          ecdsa-sha2-nistp256-cert-v01@openssh.com ecdsa-sha2-nistp384-cert-v01@openssh.com ecdsa-sha2-nistp521-cert-v01@openssh.com
-         rsa-sha2-512-cert-v01@openssh.com rsa-sha2-256-cert-v01@openssh.com
-         ssh-ed25519
-         ecdsa-sha2-nistp256 ecdsa-sha2-nistp384 ecdsa-sha2-nistp521
-         sk-ssh-ed25519@openssh.com sk-ecdsa-sha2-nistp256@openssh.com
-         rsa-sha2-512 rsa-sha2-256]
+         rsa-sha2-512-cert-v01@openssh.com rsa-sha2-256-cert-v01@openssh.com] +
+        mldsa_host_keys +
+        %w[ssh-ed25519
+           ecdsa-sha2-nistp256 ecdsa-sha2-nistp384 ecdsa-sha2-nistp521
+           sk-ssh-ed25519@openssh.com sk-ecdsa-sha2-nistp256@openssh.com
+           rsa-sha2-512 rsa-sha2-256]
     end
 
     def sha1_rsa_pubkey_algorithms

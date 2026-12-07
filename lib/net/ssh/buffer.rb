@@ -3,6 +3,7 @@ require 'net/ssh/transport/openssl'
 
 require 'net/ssh/authentication/certificate'
 require 'net/ssh/authentication/ed25519_loader'
+require 'net/ssh/authentication/mldsa44_ed25519'
 require 'net/ssh/authentication/security_key'
 
 module Net
@@ -287,6 +288,12 @@ module Net
           OpenSSL::PKey::RSA.new(asn1.to_der)
         when /^ecdsa\-sha2\-(\w*)$/
           OpenSSL::PKey::EC.read_keyblob($1, self)
+        when /^ssh-mldsa44-ed25519$/
+          unless Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+            raise Net::SSH::UnsupportedKeyType, "unsupported key type `#{type}' (needs OpenSSL 3.5 or later with ML-DSA-44 and Ed25519)"
+          end
+
+          Net::SSH::Authentication::MLDSA44Ed25519::PrivKey.read_keyblob(self)
         else
           raise Exception, "Cannot decode private key of type #{type}"
         end
@@ -338,6 +345,12 @@ module Net
         when /^ssh-ed25519$/
           Net::SSH::Authentication::ED25519Loader.raiseUnlessLoaded("unsupported key type `#{type}'")
           key = Net::SSH::Authentication::ED25519::PubKey.read_keyblob(self)
+        when /^ssh-mldsa44-ed25519$/
+          unless Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+            raise Net::SSH::UnsupportedKeyType, "unsupported key type `#{type}' (needs OpenSSL 3.5 or later with ML-DSA-44 and Ed25519)"
+          end
+
+          key = Net::SSH::Authentication::MLDSA44Ed25519::PubKey.read_keyblob(self)
         when /^ecdsa\-sha2\-(\w*)$/
           key = OpenSSL::PKey::EC.read_keyblob($1, self)
         when Net::SSH::Authentication::SecurityKey::SK_ECDSA_SHA2_NISTP256,
