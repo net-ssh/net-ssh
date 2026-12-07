@@ -12,8 +12,10 @@ class TestMLKEM768X25519Sha256 < NetSSHTest
   KEX = "mlkem768x25519-sha256".freeze
 
   def setup
+    # With net-ssh-ext in the bundle, missing support is a failure
+    return if Gem.loaded_specs.key?('net-ssh-ext')
+
     skip "ML-KEM-768/X25519 is not available" unless Net::SSH::Transport::Kex::Mlkem768X25519Sha256::SUPPORTED
-    skip "#{KEX} is not supported by this OpenSSH" unless `ssh -Q kex 2>/dev/null`.split.include?(KEX)
   end
 
   def test_with_only_mlkem768x25519_kex
