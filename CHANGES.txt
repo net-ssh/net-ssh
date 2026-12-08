@@ -1,3 +1,11 @@
+=== 8.3.0
+
+  * A forwarded connection whose local client stops reading no longer blocks the whole SSH session on Ruby 2.7 [#1101]
+  * Fix compressed sessions failing with `unexpected response` when a decompressed packet from the server ends exactly where the zlib gem fills its output buffer, a regression in 8.2.0 [#1099]
+  * Add the mlkem768x25519-sha256 post-quantum hybrid key exchange (ML-KEM-768 + X25519), offered first when OpenSSL has ML-KEM (3.5 or later) and the openssl gem has OpenSSL::PKey::PKey#decapsulate [#1098]
+  * Use the optional net-ssh-ext gem for ML-KEM-768 in mlkem768x25519-sha256 when it is installed, so the key exchange works with openssl gems that lack OpenSSL::PKey::PKey#decapsulate [#1097]
+  * Fallback to cert.key and support -cert-v01@openssh.com certificate types in KnownHosts [#1093]
+
 === 8.2.0
 
   * Continue publickey authentication with the next identity, or the same key's file, when the agent refuses or fails to sign, and stop using an agent that closed the connection [#1090]
