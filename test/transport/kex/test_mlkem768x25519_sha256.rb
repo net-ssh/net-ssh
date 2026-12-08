@@ -1,5 +1,6 @@
 require_relative '../../common'
 require 'net/ssh/transport/kex/mlkem768x25519_sha256'
+require 'securerandom'
 
 module Transport
   module Kex
@@ -7,7 +8,12 @@ module Transport
       include Net::SSH::Transport::Constants
 
       def setup
-        skip 'ML-KEM-768 is not available' unless Net::SSH::Transport::Kex::Mlkem768X25519Sha256::SUPPORTED
+        skip 'ML-KEM-768 is not available in the openssl gem' unless subject.openssl_supported?
+        use_mlkem_key_generator subject.method(:generate_openssl_mlkem_key)
+      end
+
+      def teardown
+        subject.mlkem_key_generator = @saved_mlkem_key_generator if defined?(@saved_mlkem_key_generator)
       end
 
       def test_exchange_keys_should_return_expected_results_when_successful
@@ -39,6 +45,20 @@ module Transport
 
       private
 
+      def subject
+        Net::SSH::Transport::Kex::Mlkem768X25519Sha256
+      end
+
+      def use_mlkem_key_generator(generator)
+        @saved_mlkem_key_generator = subject.mlkem_key_generator
+        subject.mlkem_key_generator = generator
+      end
+
+      # What the server does with the client's ML-KEM-768 public key
+      def encapsulate(public_key)
+        OpenSSL::PKey.new_raw_public_key('ML-KEM-768', public_key).encapsulate
+      end
+
       def exchange!
         connection.expect do |t, buffer|
           assert_equal KEXECDH_INIT, buffer.type
@@ -56,7 +76,7 @@ module Transport
       end
 
       def kex
-        @kex ||= Net::SSH::Transport::Kex::Mlkem768X25519Sha256.new(algorithms, connection, packet_data)
+        @kex ||= subject.new(algorithms, connection, packet_data)
       end
 
       def algorithms
@@ -90,9 +110,8 @@ module Transport
       # key and derive the X25519 secret
       def encapsulation
         @encapsulation ||= begin
-          mlkem = OpenSSL::PKey.new_raw_public_key('ML-KEM-768', client_public_keys.byteslice(0, 1184))
           x25519 = OpenSSL::PKey.new_raw_public_key('X25519', client_public_keys.byteslice(1184, 32))
-          ciphertext, mlkem_secret = mlkem.encapsulate
+          ciphertext, mlkem_secret = encapsulate(client_public_keys.byteslice(0, 1184))
           [ciphertext, mlkem_secret + server_x25519.derive(x25519)]
         end
       end
@@ -125,6 +144,40 @@ module Transport
 
       def b(*args)
         Net::SSH::Buffer.from(*args)
+      end
+    end
+
+    class TestMlkem768X25519Sha256WithNetSSHExt < TestMlkem768X25519Sha256
+      def setup
+        skip 'net-ssh-ext is not installed' unless subject.net_ssh_ext_supported?
+        use_mlkem_key_generator subject::NetSSHExtKey.method(:generate)
+      end
+
+      private
+
+      def encapsulate(public_key)
+        Net::SSH::Ext::MLKEM768.encapsulate(public_key)
+      end
+    end
+
+    # Runs the exchange with a stand-in KEM, so the hybrid framing is tested without any ML-KEM-768 backend
+    class TestMlkem768X25519Sha256WithStandInKEM < TestMlkem768X25519Sha256
+      StandInKey = Struct.new(:raw_public_key) do
+        def decapsulate(ciphertext)
+          OpenSSL::Digest::SHA256.digest(raw_public_key + ciphertext)
+        end
+      end
+
+      def setup
+        skip 'X25519 is not available' unless subject.x25519_supported?
+        use_mlkem_key_generator -> { StandInKey.new(SecureRandom.random_bytes(1184)) }
+      end
+
+      private
+
+      def encapsulate(public_key)
+        ciphertext = SecureRandom.random_bytes(1088)
+        [ciphertext, StandInKey.new(public_key).decapsulate(ciphertext)]
       end
     end
   end

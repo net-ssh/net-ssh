@@ -4,7 +4,8 @@ require 'net/ssh'
 class TestKeyExchange < NetSSHTest
   include IntegrationTestHelpers
 
-  Net::SSH::Transport::Algorithms::DEFAULT_ALGORITHMS[:kex].each do |kex|
+  # The system sshd can be too old for ML-KEM, which test_mlkem768x25519_sha256.rb tests with a newer one
+  (Net::SSH::Transport::Algorithms::DEFAULT_ALGORITHMS[:kex] - %w[mlkem768x25519-sha256]).each do |kex|
     define_method("test_kex_#{kex}") do
       ret = Net::SSH.start("localhost", "net_ssh_1", password: 'foopwd', kex: kex) do |ssh|
         ssh.exec! "echo 'foo'"

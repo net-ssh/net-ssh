@@ -1,0 +1,1 @@
+Use the optional net-ssh-ext gem for ML-KEM-768 in mlkem768x25519-sha256 when it is installed, so the key exchange works with openssl gems that lack OpenSSL::PKey::PKey#decapsulate

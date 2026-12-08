@@ -7,6 +7,9 @@ gem "changelogd", git: "https://github.com/net-ssh/changelogd.git", tag: "v1", g
 
 gem 'byebug', group: %i[development test] if !Gem.win_platform? && RUBY_ENGINE == "ruby"
 
+# Older Rubies test net-ssh without net-ssh-ext
+gem 'net-ssh-ext', '>= 0.2.0', group: %i[development test] if RUBY_ENGINE == "ruby" && RUBY_VERSION >= "3.3"
+
 if ENV["CI"]
   gem 'codecov', require: false, group: :test
   gem 'simplecov', require: false, group: :test
