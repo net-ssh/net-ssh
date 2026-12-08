@@ -20,6 +20,7 @@ require 'net/ssh/transport/session'
 require 'ostruct'
 
 require 'minitest/autorun'
+require_relative 'watchdog' if ENV["CI"]
 
 # clear the default files out so that tests don't get confused by existing
 # SSH config files.
