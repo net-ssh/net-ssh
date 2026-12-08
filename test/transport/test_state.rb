@@ -140,6 +140,16 @@ module Transport
       end
     end
 
+    def test_decompress_should_return_whole_packet_when_output_ends_at_buffer_boundary
+      state.set compression: :standard
+      text = "net-ssh compression test line\n" * 2000
+      [*16_380..16_400, *32_760..32_790].each do |size|
+        payload = text.byteslice(0, size)
+        # 1 is Z_PARTIAL_FLUSH, which OpenSSH uses and Zlib has no constant for.
+        assert_equal payload, state.decompress(deflater.deflate(payload, 1)), "packet of #{size} bytes"
+      end
+    end
+
     def test_decompress_should_raise_when_packet_inflates_beyond_limit
       state.set compression: :standard
       bomb = deflater(9).deflate("\0" * (64 * 1024 * 1024), Zlib::SYNC_FLUSH)
