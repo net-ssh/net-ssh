@@ -29,11 +29,7 @@ module Net
             end
           end
 
-          def self.supported?
-            Curve25519Sha256Loader::LOADED && ExtLoader.provides?(:SNTRUP761)
-          end
-
-          SUPPORTED = supported?
+          SUPPORTED = Curve25519Sha256Loader::LOADED && ExtLoader.provides?(:SNTRUP761)
 
           def digester
             OpenSSL::Digest::SHA512

@@ -24,8 +24,6 @@ class TestSntrup761X25519Sha512 < NetSSHTest
   private
 
   def assert_connects_with_only(kex)
-    skip "#{kex} is not supported by this OpenSSH" unless `ssh -Q kex 2>/dev/null`.split.include?(kex)
-
     config_lines = File.read('/etc/ssh/sshd_config').split("\n").map { |line| line.start_with?('KexAlgorithms') ? "##{line}" : line }
     config_lines.push("KexAlgorithms #{kex}")
 
