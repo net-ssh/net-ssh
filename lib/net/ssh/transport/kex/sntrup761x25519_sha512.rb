@@ -1,4 +1,5 @@
 require 'openssl'
+require 'net/ssh/ext_loader'
 require 'net/ssh/transport/kex/abstract5656'
 require 'net/ssh/transport/kex/curve25519_sha256_loader'
 
@@ -29,12 +30,7 @@ module Net
           end
 
           def self.supported?
-            return false unless Curve25519Sha256Loader::LOADED
-
-            require 'net/ssh/ext'
-            Net::SSH::Ext.const_defined?(:SNTRUP761)
-          rescue LoadError
-            false
+            Curve25519Sha256Loader::LOADED && ExtLoader.provides?(:SNTRUP761)
           end
 
           SUPPORTED = supported?
