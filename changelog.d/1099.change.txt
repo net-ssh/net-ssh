@@ -1,1 +1,0 @@
-Fix compressed sessions failing with `unexpected response` when a decompressed packet from the server ends exactly where the zlib gem fills its output buffer, a regression in 8.2.0
