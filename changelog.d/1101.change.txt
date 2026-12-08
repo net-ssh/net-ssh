@@ -1,0 +1,1 @@
+A forwarded connection whose local client stops reading no longer blocks the whole SSH session on Ruby 2.7

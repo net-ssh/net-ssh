@@ -44,8 +44,7 @@ module Service
     def test_forwarded_channel_should_grant_window_only_for_bytes_written_to_the_socket
       channel = prepared_channel(remote_window: 10)
 
-      # Ruby 2.7 sockets block by default, and the small buffer forces a partial write.
-      @client.nonblock = true
+      # The small buffer forces a partial write.
       @client.setsockopt(Socket::SOL_SOCKET, Socket::SO_SNDBUF, 4096)
       channel.do_data("x" * 0x10001)
       assert_empty @session.sent
@@ -58,6 +57,28 @@ module Service
       assert_equal CHANNEL_WINDOW_ADJUST, adjust.read_byte
       adjust.read_long
       assert_equal written + 0x20000, adjust.read_long
+    end
+
+    def test_forwarded_channel_should_not_block_when_the_local_peer_stops_reading
+      channel = prepared_channel(remote_window: 10)
+      @client.nonblock = false
+      @client.setsockopt(Socket::SOL_SOCKET, Socket::SO_SNDBUF, 4096)
+      data = Random.new(1).bytes(0x10001)
+      channel.do_data(data)
+
+      received = "".b
+      Timeout.timeout(5) do
+        assert @client.send_pending
+        nil while @client.send_pending
+        assert @client.pending_write?
+
+        while received.length < data.length
+          received << @peer.readpartial(data.length)
+          @client.send_pending
+        end
+      end
+      assert_equal data, received
+      assert !@client.pending_write?
     end
 
     def test_forwarded_channel_should_close_when_paused_peer_disconnects_and_data_keeps_arriving
