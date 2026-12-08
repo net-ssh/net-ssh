@@ -98,7 +98,7 @@ module Net
       # data was sent, and +false+ otherwise.
       def send_pending
         if output.length > 0
-          sent = send(output.to_s, 0)
+          sent = send_output(output.to_s)
           debug { "sent #{sent} bytes" }
           output.consume!(sent)
           return sent > 0
@@ -139,6 +139,11 @@ module Net
       def input; @input; end
 
       def output; @output; end
+
+      # Writes +data+ to the socket, returning the number of bytes written.
+      def send_output(data)
+        send(data, 0)
+      end
 
       # Initializes the intput and output buffers for this object. This method
       # is called automatically when the module is mixed into an object via
@@ -225,6 +230,12 @@ module Net
       end
 
       private
+
+      # On a blocking socket (the default on Ruby 2.7), #send would stall the whole session until the peer reads.
+      def send_output(data)
+        sent = write_nonblock(data, exception: false)
+        sent == :wait_writable ? 0 : sent
+      end
 
       def shutdown_write_if_drained
         return unless @shutdown_write_when_drained && output.empty? && !closed?
