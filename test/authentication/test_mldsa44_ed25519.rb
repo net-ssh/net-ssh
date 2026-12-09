@@ -72,6 +72,7 @@ module Authentication
                                           :string, OpenSSL::Digest.digest(hash_algorithm, sshsig_message)).to_s
 
       assert_instance_of Net::SSH::Authentication::MLDSA44Ed25519::PubKey, pub_key
+      assert_equal Net::SSH::KeyFactory.load_data_public_key(sshsig_public_key).to_blob, pub_key.to_blob
       assert pub_key.ssh_do_verify(signature, signed_data)
       refute pub_key.ssh_do_verify(signature, "#{signed_data}x")
     end
@@ -234,6 +235,11 @@ module Authentication
         31lADuEEw9+7ZJMIwbcgX5Ndq2kJg37w9/uYV2JzvlOcBamWZgOta/B4Hi0KrOT36dSQ==
         -----END OPENSSH PRIVATE KEY-----
       KEY
+    end
+
+    # regress/unittests/sshsig/testdata/mldsa44-ed25519.pub
+    def sshsig_public_key
+      'ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVADV//cttV0qMAA4ZoVrwmYolFA6HI8JjhSUxuUX4AULZ9+PDBx4ZOyJ9saPOxtUjDYu1c4rUuI01BideFv/i2LKNz8eG2m6CZPrsEQUIfOgSk9JGfDdbGEeWo5OGc9zyRed1D2E57ImMGAB6e+4uK8KjruZz28SVNnBqVyGqi1k3bn86McvdYzd1H6MqRCO2jiDbqN83rwXQvstRtBDlRgr46laiSbtUKcU6CFvO8p/oK1AikgmY6UkdXWk+wYr0q3kSTVffLU4f+w8jZ/W7AkQZlShPEjFeMfRRBOZ1WYg/ccAlpZPLdCeNYPxJ1CMQMZgpFiAVOpHnMFPSqd49mBDS7qUBLJTOMWyLU4BMOdYJ78EZi/3/gJAoI33JG77bwn/muFMx4ePmRHNwdSSdL3jfNFGKw3e3jTS0//3fx53KOOrctEzNzuOS0hoqQrealNqDjjHbh+ZOJmr/MzhoPgDUwAbO1Fbagw0KTIvX8pf8V91ZdchIBBYqeosXt60znecw8kspZdl4z7R9tXKSEArqkSdQ/hTXqgHpK42fgvBg8SlUMbvFuJ4tIH4B/ZIRzOM0ZMy9FVkB2cwMThZmplGFQNGpkXw63Zs05N+Dek9XVqWx+mP7pJpxJs500uHGsC+mpkvGuUMhwNNTuGj77/vrLsnnITrO39eHqur/j98yvLdk810By/bFBoxUzajOFXBSP4vFB4jrZZHRNstivDVBO9xbeVtEsLDI+xvQoFzxec6kQrbg/42ZlP4Vjc/Cs9cdKjcI+BcPOEHk7j1FWj+jU9L1KncuvwkiqKWfJE3KOEHaOMNq02FcpDbkytcnbdhuw3/WFjk6F0WXNsAU5Z5D2zRxBZ8jRkKYMujtcGijuwVwapaQwsJJ/etasE8fWTf+0ylWGkgZQGkXwKVTrZkbEVE+Z5kNwqHimtLk5/2VBmReSdkZMKlQJ72qgzmiSwPKHZ1S2crbBVQCO2GeLM7vcRauoY0oGHu16ECHf94YaYf48Kvm9Oi3dkg1FsWVyaaTJTQJHlrsIuuI5nNWhLbbpVW52iwgpLpoyMZZ/blzbXkyYRavrhcw6IQVApRQvxBGQZ0JoI9gIlHEyPKPp2utC9K+nkddgT2lL4Zjg+p9BVAPFnxraWnEJuP+yS6yorxCOUmU8zNkz5ag9/V2xgcvYMJe+w3pqiw4Z9wmmbCl2vUfYCQaEbJrHThmOdwFv+SQj0AG99u6Jjq7aUkS1hTh1dXykZF2cGwJcTyVcEUrqbZTxnJKeNdUEm7RNUAp0RGiwUakNmqdg+Z3G9VL7oD5+lqxKaTrdJ6Py20Z+EvM9xt63+IjvwcIu0PakdAHm3Iqs0QJTHy6i2eSdPlQ4g4hyp1K/vOtUCg95MK+QZ2KkTMYJ3l9EDokIWxhuwFj9gHj49ix6ucp8kUVxUtFgWB4voVHZ7XnxBnltGkxRAvwSMFXNt/rk45iBzXOsRtOgCVw+oxhtc7l1xhn/9vsE5RYUnVXDxFDb8msk1gqZ6mOOApeT7Awe+aiIvGUfsVmvdzxz5VDhyT4WWNkTxLb5n+IXlpodj1InBhopzJ+uLGljdbTYDu3451mUMpuWpx2oV7vzzhMTpx6NaXRJw6/Ya9NrpSKOvTw3E91JS1K5E2OlCd6hSuwxk1DtAVIODUyRaBXUGq3nSwO3C1HUUoVRE21pW+NDNgahA5dGHisY0sVaRRKg093pTocPhf5Pna7tvKe53RNr0SfegfebNDmo85zIPkV+lil/e6rWRN3sNWGP92mOz6OR70R2keBOjFs/'
     end
 
     def sshsig

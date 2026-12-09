@@ -37,9 +37,9 @@ Weak algorithms are still supported as opt-ins, so legacy servers such as embedd
 
 | Name                                     | Support                | Details  |
 |------------------------------------------|------------------------|----------|
-| ssh-mldsa44-ed25519                      | OK                     | Post-quantum hybrid of ML-DSA-44 and Ed25519; needs OpenSSL 3.5 or later |
 | ssh-ed25519                              | OK                     | Backed by Ruby OpenSSL raw Ed25519 APIs (`openssl >= 3.2.0`) |
 | ssh-ed25519-cert-v01@openssh.com         | OK                     | Backed by Ruby OpenSSL raw Ed25519 APIs (`openssl >= 3.2.0`) |
+| ssh-mldsa44-ed25519                      | OK                     | Post-quantum hybrid of ML-DSA-44 and Ed25519; needs OpenSSL 3.5 or later |
 | ecdsa-sha2-nistp521/384/256              | OK                     | [using weak elliptic curves](https://safecurves.cr.yp.to/) |
 | ecdsa-sha2-nistp521/384/256-cert-v01@openssh.com | OK             | [using weak elliptic curves](https://safecurves.cr.yp.to/) |
 | rsa-sha2-512                             | OK                     |          |

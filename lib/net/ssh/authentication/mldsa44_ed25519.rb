@@ -179,10 +179,7 @@ module Net
           end
         end
 
-        # Whether the OpenSSL backend can sign and verify with both halves. Needs
-        # OpenSSL 3.5 or later for ML-DSA. NoMethodError covers openssl gems without
-        # the raw key APIs; NoMethodError and NotImplementedError also cover partial
-        # backends such as JRuby's openssl.
+        # Whether OpenSSL can sign and verify with both halves (ML-DSA needs OpenSSL 3.5 or later).
         def self.supported?
           key = PrivKey.new("\x00" * PRIVATE_KEY_BYTES)
           key.public_key.ssh_do_verify(key.ssh_do_sign(""), "")

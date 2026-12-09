@@ -74,12 +74,14 @@ module Net
             'ssh-ed25519'
           )
         end
-        # Preferred to the other plain keys, after certificates, as in OpenSSH's
-        # default order.
+        # Offered right after ssh-ed25519 until a released OpenSSH prefers it, as
+        # support depends on the local OpenSSL: a host known only by its ML-DSA key
+        # would be unknown to a machine whose OpenSSL lacks ML-DSA.
         if Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
           %i[host_key pubkey_algorithms].each do |kind|
             algorithms = DEFAULT_ALGORITHMS[kind]
-            algorithms.insert(algorithms.index { |alg| !alg.include?('-cert-') }, 'ssh-mldsa44-ed25519')
+            ed25519 = algorithms.index('ssh-ed25519')
+            algorithms.insert(ed25519 ? ed25519 + 1 : algorithms.size, 'ssh-mldsa44-ed25519')
           end
         end
 
