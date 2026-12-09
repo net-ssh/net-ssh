@@ -1,0 +1,1 @@
+When mlkem768x25519-sha256 is requested, or is the only key exchange the server offers, but this Ruby cannot provide it, the warning and error now say to install net-ssh-ext and link to instructions.

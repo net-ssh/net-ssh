@@ -603,6 +603,30 @@ module Transport
       assert_equal %w[a c], algorithms.send(:compose_algorithm_list, %w[a b c d], %w[a b c d], %w[-b d])
     end
 
+    def test_requesting_unavailable_mlkem_should_warn_with_hint
+      skip "ML-KEM-768 is available" if Net::SSH::Transport::Kex::Mlkem768X25519Sha256::SUPPORTED
+
+      string_io = StringIO.new(String.new)
+      algorithms({ kex: %w[mlkem768x25519-sha256 curve25519-sha256] }, logger: Logger.new(string_io))
+      assert_includes string_io.string, "mlkem768x25519-sha256 is not available here; to enable it, install the net-ssh-ext gem"
+    end
+
+    def test_failing_to_settle_on_kex_offered_only_as_mlkem_should_include_hint
+      skip "ML-KEM-768 is available" if Net::SSH::Transport::Kex::Mlkem768X25519Sha256::SUPPORTED
+
+      kexinit kex: "mlkem768x25519-sha256"
+      transport.expect { |_t, buffer| assert_kexinit(buffer) }
+      error = assert_raises(Net::SSH::Exception) { algorithms.accept_kexinit(kexinit) }
+      assert_includes error.message, "mlkem768x25519-sha256 is not available here; to enable it, install the net-ssh-ext gem"
+    end
+
+    def test_failing_to_settle_without_unavailable_algorithms_should_not_add_hint
+      kexinit kex: "diffie-hellman-group1-sha1"
+      transport.expect { |_t, buffer| assert_kexinit(buffer) }
+      error = assert_raises(Net::SSH::Exception) { algorithms.accept_kexinit(kexinit) }
+      refute_includes error.message, "is not available here"
+    end
+
     def test_host_key_format
       Kernel.stubs(:warn)
       algorithm_types = %w[
