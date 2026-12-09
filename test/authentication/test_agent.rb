@@ -283,17 +283,6 @@ module Authentication
       assert_equal ["good"], result.map(&:comment)
     end
 
-    def with_mldsa44_ed25519_supported(supported)
-      mod = Net::SSH::Authentication::MLDSA44Ed25519
-      original = mod::SUPPORTED
-      mod.send(:remove_const, :SUPPORTED)
-      mod.const_set(:SUPPORTED, supported)
-      yield
-    ensure
-      mod.send(:remove_const, :SUPPORTED)
-      mod.const_set(:SUPPORTED, original)
-    end
-
     def test_identities_should_ignore_invalid_ones
       key1 = key
       key2_bad = Net::SSH::Buffer.new(String.new)

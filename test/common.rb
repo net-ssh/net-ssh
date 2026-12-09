@@ -64,6 +64,18 @@ class NetSSHTest < Minitest::Test
     yield
   end
 
+  # Runs the block as if the OpenSSL backend did or didn't support ssh-mldsa44-ed25519.
+  def with_mldsa44_ed25519_supported(supported)
+    mod = Net::SSH::Authentication::MLDSA44Ed25519
+    original = mod::SUPPORTED
+    mod.send(:remove_const, :SUPPORTED)
+    mod.const_set(:SUPPORTED, supported)
+    yield
+  ensure
+    mod.send(:remove_const, :SUPPORTED)
+    mod.const_set(:SUPPORTED, original)
+  end
+
   def assert_not_nil(obj, msg = nil)
     refute_nil obj, msg
   end

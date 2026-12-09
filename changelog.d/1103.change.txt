@@ -1,1 +1,1 @@
-Add ssh-mldsa44-ed25519 post-quantum hybrid host and user keys (ML-DSA-44 + Ed25519), preferred to the other plain keys when OpenSSL has ML-DSA (3.5 or later)
+Add ssh-mldsa44-ed25519 post-quantum hybrid host and user keys (ML-DSA-44 + Ed25519), offered after ssh-ed25519 when OpenSSL has ML-DSA (3.5 or later)
