@@ -284,7 +284,7 @@ module Net
           asn1 = OpenSSL::ASN1::Sequence(data_sequence)
           OpenSSL::PKey::RSA.new(asn1.to_der)
         when /^ecdsa\-sha2\-(\w*)$/
-          OpenSSL::PKey::EC.read_keyblob($1, self)
+          OpenSSL::PKey::EC.read_private_keyblob($1, self)
         else
           raise Exception, "Cannot decode private key of type #{type}"
         end

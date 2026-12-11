@@ -1,3 +1,7 @@
+=== 7.3.11
+
+  * Signing with an ECDSA private key in OpenSSH format (`-----BEGIN OPENSSH PRIVATE KEY-----`) no longer fails with `EVP_PKEY_sign: missing private key`; the private key was never read from such files. Thanks @paulschreiber for the report and sample fix [#899, #1104, #1107]
+
 === 7.3.10
 
   * Security: verify the proxy's certificate and hostname in `Net::SSH::Proxy::HTTPS` by default, and the hostname with any verifying `:ssl_context`; any certificate was accepted, exposing the proxy credentials to a man-in-the-middle. A self-signed or private CA proxy now needs an `:ssl_context` that trusts it, or one with `verify_mode = OpenSSL::SSL::VERIFY_NONE` to skip verification. Thanks @fuzzyrichie [GHSA-qcf4-j55x-72hv]
