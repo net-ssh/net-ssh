@@ -1,3 +1,8 @@
+=== 8.3.1
+
+  * Signing with an ECDSA private key in OpenSSH format (`-----BEGIN OPENSSH PRIVATE KEY-----`) no longer fails with `EVP_PKEY_sign: missing private key`; the private key was never read from such files. Thanks @paulschreiber for the report and sample fix [#899, #1104, #1107]
+  * When mlkem768x25519-sha256 is requested, or is the only key exchange the server offers, but this Ruby cannot provide it, the warning and error now say to install net-ssh-ext and link to instructions. [#1106]
+
 === 8.3.0
 
   * A forwarded connection whose local client stops reading no longer blocks the whole SSH session on Ruby 2.7 [#1101]
