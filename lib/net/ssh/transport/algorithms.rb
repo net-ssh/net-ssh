@@ -123,6 +123,12 @@ module Net
 
         DEPRECATED_HOST_KEY = 'ssh-rsa-cert-v00@openssh.com'.freeze
 
+        # How to enable algorithms that the Ruby and OpenSSL in use can't provide
+        UNAVAILABLE_HINTS = {
+          'mlkem768x25519-sha256' => 'install the net-ssh-ext gem'
+        }.freeze
+        UNAVAILABLE_HINTS_URL = 'https://github.com/net-ssh/net-ssh/issues/1105'.freeze
+
         # The underlying transport layer session that supports this object
         attr_reader :session
 
@@ -372,7 +378,11 @@ module Net
             is_supported
           end
 
-          lwarn { %(unsupported algorithm: `#{unsupported}') } unless unsupported.empty?
+          unless unsupported.empty?
+            lwarn { %(unsupported algorithm: `#{unsupported}') }
+            hint = unavailable_hint(unsupported)
+            lwarn { hint } if hint
+          end
 
           list
         end
@@ -476,12 +486,23 @@ module Net
           match = self[algorithm].find { |item| @server_data[algorithm].include?(item) }
 
           if match.nil?
-            raise Net::SSH::Exception, "could not settle on #{algorithm} algorithm\n"\
-              "Server #{algorithm} preferences: #{@server_data[algorithm].join(',')}\n"\
-              "Client #{algorithm} preferences: #{self[algorithm].join(',')}"
+            message = "could not settle on #{algorithm} algorithm\n"\
+                      "Server #{algorithm} preferences: #{@server_data[algorithm].join(',')}\n"\
+                      "Client #{algorithm} preferences: #{self[algorithm].join(',')}"
+            hint = unavailable_hint(@server_data[algorithm])
+            message += "\n#{hint}" if hint
+            raise Net::SSH::Exception, message
           end
 
           return match
+        end
+
+        def unavailable_hint(names)
+          unavailable = names.select { |name| UNAVAILABLE_HINTS.key?(name) && ALGORITHMS.none? { |_, list| list.include?(name) } }
+          return if unavailable.empty?
+
+          hints = unavailable.map { |name| "#{name} is not available here; to enable it, #{UNAVAILABLE_HINTS[name]}" }
+          "#{hints.join("\n")}\nSee #{UNAVAILABLE_HINTS_URL}"
         end
 
         # Considers the sizes of the keys and block-sizes for the selected ciphers,

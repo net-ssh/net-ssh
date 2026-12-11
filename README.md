@@ -203,6 +203,18 @@ Ed25519 public key auth is backed by Ruby OpenSSL. The `bcrypt_pbkdf` gem is onl
 gem install bcrypt_pbkdf
 ```
 
+### Post-quantum key exchange
+
+With the optional `net-ssh-ext` gem installed, net-ssh 8.3.0 and later offer the post-quantum hybrid key exchange
+`mlkem768x25519-sha256` first, and fall back to `curve25519-sha256` with servers that don't support it.
+OpenSSH supports it from 9.9.
+
+```sh
+gem install net-ssh-ext
+```
+
+See [#1105](https://github.com/net-ssh/net-ssh/issues/1105) for supported platforms, how to check that it is used, and troubleshooting.
+
 ### FIDO/U2F security keys
 
 `sk-ecdsa-sha2-nistp256@openssh.com` and `sk-ssh-ed25519@openssh.com` keys work when held in `ssh-agent`.
