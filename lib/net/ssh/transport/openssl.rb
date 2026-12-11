@@ -183,6 +183,22 @@ module OpenSSL
         end
       end
 
+      def self.read_private_keyblob(curve_name_in_type, buffer)
+        public_key = read_keyblob(curve_name_in_type, buffer)
+        private_key = buffer.read_bignum
+        group = public_key.group
+        asn1 = OpenSSL::ASN1::Sequence(
+          [
+            OpenSSL::ASN1::Integer(1),
+            OpenSSL::ASN1::OctetString(private_key.to_s(2).rjust((group.degree + 7) / 8, "\0")),
+            OpenSSL::ASN1::ObjectId(group.curve_name, 0, :EXPLICIT),
+            OpenSSL::ASN1::BitString(public_key.public_key.to_octet_string(:uncompressed), 1, :EXPLICIT)
+          ]
+        )
+
+        OpenSSL::PKey::EC.new(asn1.to_der)
+      end
+
       # Returns the description of this key type used by the
       # SSH2 protocol, like "ecdsa-sha2-nistp256"
       def ssh_type

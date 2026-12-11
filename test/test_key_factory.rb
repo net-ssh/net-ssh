@@ -171,6 +171,19 @@ class TestKeyFactory < NetSSHTest
     assert_equal ecdsa_sha2_nistp521_key.to_blob, Net::SSH::KeyFactory.load_private_key('/key-file').to_blob
   end
 
+  %w[nistp256 nistp384 nistp521].each do |curve|
+    define_method("test_load_openssh_format_private_ecdsa_sha2_#{curve}_key_should_include_private_key_and_sign") do
+      skip "OpenSSH private key loader requires Ed25519 support" unless Net::SSH::Authentication::ED25519Loader::LOADED
+
+      pem_key = send("ecdsa_sha2_#{curve}_key")
+      File.expects(:read).with(@key_file).returns(send("ecdsa_sha2_#{curve}_key_openssh"))
+      key = Net::SSH::KeyFactory.load_private_key('/key-file')
+
+      assert_equal pem_key.to_der, key.to_der
+      assert pem_key.ssh_do_verify(key.ssh_do_sign("data"), "data")
+    end
+  end
+
   def test_load_public_ecdsa_sha2_nistp256_key_should_return_key
     File.expects(:read).with(@key_file).returns(public(ecdsa_sha2_nistp256_key))
     assert_equal ecdsa_sha2_nistp256_key.to_blob, Net::SSH::KeyFactory.load_public_key('/key-file').to_blob

@@ -1,0 +1,1 @@
+Signing with an ECDSA private key in OpenSSH format (`-----BEGIN OPENSSH PRIVATE KEY-----`) no longer fails with `EVP_PKEY_sign: missing private key`; the private key was never read from such files. Thanks @paulschreiber for the report and sample fix [#899, #1104, #1107]
