@@ -374,12 +374,12 @@ module Connection
       connection.expect do |_t, p|
         assert_equal CHANNEL_WINDOW_ADJUST, p.type
         assert_equal 0, p[:local_id]
-        assert_equal 0x20000, p[:extra_bytes]
+        assert_equal 0x30001, p[:extra_bytes]
       end
 
       channel.do_data("." * 0x10001)
       assert_equal 0x40000, channel.local_maximum_window_size
-      assert_equal 0x2FFFF, channel.local_window_size
+      assert_equal 0x40000, channel.local_window_size
     end
 
     def test_do_data_with_grant_window_on_consume_should_not_adjust_window_until_consumed
@@ -461,18 +461,30 @@ module Connection
       assert_equal 0xFFFF, channel.local_window_size
     end
 
-    def test_do_data_should_not_adjust_default_window_until_below_half
+    def test_do_data_should_not_adjust_default_window_until_three_packets_are_outstanding
       channel.do_open_confirmation(0, 1000, 1000)
-      channel.do_data("." * 0x100000)
-      assert_equal 0x100000, channel.local_window_size
+      channel.do_data("." * 0x18000)
+      assert_equal 0x1E8000, channel.local_window_size
 
       connection.expect do |_t, p|
         assert_equal CHANNEL_WINDOW_ADJUST, p.type
-        assert_equal 0x20000, p[:extra_bytes]
+        assert_equal 0x18001, p[:extra_bytes]
       end
       channel.do_data(".")
       assert_equal 0x200000, channel.local_maximum_window_size
-      assert_equal 0x11FFFF, channel.local_window_size
+      assert_equal 0x200000, channel.local_window_size
+    end
+
+    def test_do_data_below_half_of_default_window_should_give_back_everything_received
+      channel.do_open_confirmation(0, 1000, 1000)
+
+      connection.expect do |_t, p|
+        assert_equal CHANNEL_WINDOW_ADJUST, p.type
+        assert_equal 0x100001, p[:extra_bytes]
+      end
+      channel.do_data("." * 0x100001)
+      assert_equal 0x200000, channel.local_maximum_window_size
+      assert_equal 0x200000, channel.local_window_size
     end
 
     def test_consumed_with_default_window_should_give_back_consumed_without_growing

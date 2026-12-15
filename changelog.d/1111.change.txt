@@ -1,0 +1,1 @@
+Downloads over links with latency are about twice as fast: the local channel window is refilled like OpenSSH (everything consumed is returned once more than three packets are outstanding or the window is below half) instead of in fixed 128 KB steps, keeping the whole 2 MB window in flight [#1111]
