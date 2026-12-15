@@ -1,0 +1,1 @@
+A server ECDSA host key that OpenSSL cannot decode (e.g. on some FIPS builds) now raises `Net::SSH::UnsupportedKeyType` with the OpenSSL error instead of the misleading `ArgumentError: string contains null byte`; ECDSA keys are built with `OpenSSL::PKey.read`. Thanks for the report [#970, #1110]

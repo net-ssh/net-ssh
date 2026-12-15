@@ -175,11 +175,12 @@ module OpenSSL
             ]
           )
 
-          key = OpenSSL::PKey::EC.new(asn1.to_der)
+          # EC.new treats undecodable DER as a curve name, hiding the OpenSSL error (#970).
+          key = OpenSSL::PKey.read(asn1.to_der)
 
           return key
-        rescue OpenSSL::PKey::ECError
-          raise Net::SSH::UnsupportedKeyType, "unsupported key type `ecdsa-sha2-#{curve_name_in_type}'"
+        rescue OpenSSL::PKey::PKeyError, OpenSSL::PKey::EC::Point::Error => e
+          raise Net::SSH::UnsupportedKeyType, "unsupported key type `ecdsa-sha2-#{curve_name_in_type}': #{e.message}"
         end
       end
 
@@ -196,7 +197,7 @@ module OpenSSL
           ]
         )
 
-        OpenSSL::PKey::EC.new(asn1.to_der)
+        OpenSSL::PKey.read(asn1.to_der)
       end
 
       # Returns the description of this key type used by the
