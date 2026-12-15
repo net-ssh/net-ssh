@@ -263,9 +263,24 @@ class TestBuffer < NetSSHTest
   def test_read_keyblob_with_unparseable_ecdsa_key_should_raise_unsupported_key_type
     public_key = OpenSSL::PKey::EC.generate('prime256v1').public_key.to_octet_string(:uncompressed)
     buffer = Net::SSH::Buffer.from(:string, 'nistp256', :string, public_key)
-    OpenSSL::PKey::EC.stubs(:new).raises(OpenSSL::PKey::ECError)
+    OpenSSL::PKey.stubs(:read).raises(OpenSSL::PKey::PKeyError, 'Could not parse PKey')
     error = assert_raises(Net::SSH::UnsupportedKeyType) { buffer.read_keyblob('ecdsa-sha2-nistp256') }
-    assert_equal "unsupported key type `ecdsa-sha2-nistp256'", error.message
+    assert_equal "unsupported key type `ecdsa-sha2-nistp256': Could not parse PKey", error.message
+  end
+
+  # Simulates an OpenSSL build (e.g. FIPS, #970) whose decoder rejects the SubjectPublicKeyInfo DER.
+  def test_read_keyblob_with_undecodable_ecdsa_der_should_raise_unsupported_key_type
+    public_key = OpenSSL::PKey::EC.generate('prime256v1').public_key.to_octet_string(:uncompressed)
+    buffer = Net::SSH::Buffer.from(:string, 'nistp256', :string, public_key)
+    OpenSSL::ASN1::Sequence.any_instance.stubs(:to_der).returns("\x30\x03\x02\x01\x00")
+    error = assert_raises(Net::SSH::UnsupportedKeyType) { buffer.read_keyblob('ecdsa-sha2-nistp256') }
+    assert_match(/\Aunsupported key type `ecdsa-sha2-nistp256': .*PKey/, error.message)
+  end
+
+  def test_read_keyblob_with_ecdsa_point_not_on_curve_should_raise_unsupported_key_type
+    buffer = Net::SSH::Buffer.from(:string, 'nistp256', :string, "\x04" + ("\x01" * 64))
+    error = assert_raises(Net::SSH::UnsupportedKeyType) { buffer.read_keyblob('ecdsa-sha2-nistp256') }
+    assert_match(/point is not on curve/, error.message)
   end
 
   def test_read_buffer_should_read_a_string_and_return_it_wrapped_in_a_buffer
