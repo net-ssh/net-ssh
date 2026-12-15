@@ -240,6 +240,21 @@ module Transport
       assert_equal 0, stream.write_buffer.length % 8
     end
 
+    def test_enqueue_packet_should_reject_payload_the_peer_would_drop
+      stream.client.expects(:compress).never
+      error = assert_raises(Net::SSH::Exception) { stream.enqueue_packet("x" * 262_144) }
+      assert_match(/packet too large: 262144 bytes, limit \d+/, error.message)
+      assert_equal 0, stream.write_buffer.length
+      assert_equal 0, stream.client.sequence_number
+    end
+
+    def test_enqueue_packet_should_accept_payload_at_the_limit
+      max = Net::SSH::Transport::PacketStream::PAYLOAD_MAX_SIZE
+      stream.enqueue_packet("x" * max)
+      assert_operator stream.write_buffer.length - 4, :<=, Net::SSH::Transport::PacketStream::PACKET_MAX_SIZE
+      assert_equal 1, stream.client.sequence_number
+    end
+
     PACKETS = {
       'chacha20-poly1305@openssh.com' => {
         'implicit' => {

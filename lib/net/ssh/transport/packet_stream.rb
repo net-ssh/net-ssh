@@ -18,6 +18,9 @@ module Net
         # Same limit as OpenSSH; a larger length would make us buffer whatever the server streams (GHSA-pfqh-p9vh-wx4p).
         PACKET_MAX_SIZE = 256 * 1024
 
+        # Leaves room for padding and worst-case zlib expansion so the packet stays within PACKET_MAX_SIZE.
+        PAYLOAD_MAX_SIZE = PACKET_MAX_SIZE - 256
+
         include BufferedIo
 
         def self.extended(object)
@@ -127,6 +130,10 @@ module Net
         # The given payload is pre-processed according to the algorithms specified
         # in the client state (compression, cipher, and hmac).
         def enqueue_packet(payload) # rubocop:disable Metrics/AbcSize
+          # Checked before compressing: a deflated but unsent payload would desync the peer's zlib stream.
+          payload = payload.to_s
+          raise Net::SSH::Exception, "packet too large: #{payload.bytesize} bytes, limit #{PAYLOAD_MAX_SIZE}" if payload.bytesize > PAYLOAD_MAX_SIZE
+
           # try to compress the packet
           payload = client.compress(payload)
 
