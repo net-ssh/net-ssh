@@ -1,0 +1,1 @@
+Raise `Net::SSH::Exception` instead of sending a packet larger than the peer accepts (e.g. an `exec!` command over 256 KB), which made OpenSSH drop the connection
