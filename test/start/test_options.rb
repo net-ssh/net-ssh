@@ -186,6 +186,17 @@ module NetSSH
       effective_options
     end
 
+    def test_connect_timeout_zero_should_disable_the_timeout
+      with_ssh_config("Host localhost\n  ConnectTimeout 0\n") do |path|
+        options = start_and_capture_transport_options(config: path)
+        assert_nil options[:timeout]
+
+        Net::SSH.default_configuration = ->(_host, ssh_config) { { timeout: ssh_config.fetch(:timeout, 5) } }
+        assert_nil start_and_capture_transport_options(config: path)[:timeout]
+        assert_equal 3, start_and_capture_transport_options(config: path, timeout: 3)[:timeout]
+      end
+    end
+
     def test_config_false_should_skip_ssh_config
       Net::SSH::Config.expects(:for).never
       Net::SSH.start('localhost', 'testuser', config: false)

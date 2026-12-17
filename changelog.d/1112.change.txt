@@ -1,0 +1,1 @@
+`ConnectTimeout 0` in ssh_config now means no connect timeout, as in OpenSSH, instead of timing out at once; `ConnectTimeout` and `ServerAliveInterval` also accept OpenSSH time formats such as `30s` or `1h30m`. Thanks for the report [#632, #1112]

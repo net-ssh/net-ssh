@@ -17,7 +17,7 @@ module Net
     # * Ciphers => maps to the :encryption option
     # * Compression => :compression
     # * CompressionLevel => :compression_level
-    # * ConnectTimeout => maps to the :timeout option
+    # * ConnectTimeout => maps to the :timeout option (0 means no timeout)
     # * ControlPath => :control_path, used only when Net::SSH.start is given
     #   control_master: :auto; ControlMaster itself is not read
     # * ForwardAgent => :forward_agent
@@ -232,13 +232,19 @@ module Net
           end
         end
 
+        # As in OpenSSH, a ConnectTimeout of 0 means no timeout; nil (not a
+        # missing key) keeps a default_configuration hook from replacing it.
+        def translate_connect_timeout(hash, value)
+          seconds = interpret_time(value)
+          hash[:timeout] = seconds.positive? ? seconds : nil if seconds
+        end
+
         TRANSLATE_CONFIG_KEY_RENAME_MAP = {
           bindaddress: :bind_address,
           compression: :compression,
           compressionlevel: :compression_level,
           controlpath: :control_path,
           certificatefile: :keycerts,
-          connecttimeout: :timeout,
           forwardagent: :forward_agent,
           identitiesonly: :keys_only,
           identityagent: :identity_agent,
@@ -250,7 +256,7 @@ module Net
           user: :user,
           checkhostip: :check_host_ip
         }.freeze
-        def translate_config_key(hash, key, value, settings) # rubocop:disable Metrics/AbcSize
+        def translate_config_key(hash, key, value, settings) # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity
           case key
           when :stricthostkeychecking
             hash[:verify_host_key] = translate_verify_host_key(value)
@@ -272,8 +278,10 @@ module Net
             hash[:hmac] = value.split(/,/)
           when :serveralivecountmax
             hash[:keepalive_maxcount] = value.to_i if value
+          when :connecttimeout
+            translate_connect_timeout(hash, value)
           when :serveraliveinterval
-            translate_keepalive(hash, value)
+            translate_keepalive(hash, interpret_time(value))
           when :passwordauthentication
             if value
               (hash[:auth_methods] << 'password').uniq!
@@ -366,6 +374,16 @@ module Net
           when /g$/i then size.to_i * 1024 * 1024 * 1024
           else size.to_i
           end
+        end
+
+        TIME_UNITS = { '' => 1, 's' => 1, 'm' => 60, 'h' => 3600, 'd' => 86_400, 'w' => 604_800 }.freeze
+
+        # Converts an OpenSSH time value (e.g. 30, 30s, 1h30m) into seconds, or nil if it is not one.
+        def interpret_time(value)
+          return value if value.is_a?(Integer)
+          return unless value.is_a?(String) && value.match?(/\A(?:\d+[smhdw]?)+\z/i)
+
+          value.scan(/(\d+)([smhdw]?)/i).sum { |number, unit| number.to_i * TIME_UNITS[unit.downcase] }
         end
 
         def merge_challenge_response_with_keyboard_interactive(hash)

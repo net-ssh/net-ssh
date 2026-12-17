@@ -69,6 +69,26 @@ class TestConfig < NetSSHTest
     end
   end
 
+  def test_connect_timeout_zero_means_no_timeout
+    with_config_from_data "Host *\n  ConnectTimeout 0\n" do |f|
+      config = Net::SSH::Config.for("test.host", [f])
+      assert config.key?(:timeout)
+      assert_nil config[:timeout]
+    end
+  end
+
+  def test_connect_timeout_accepts_openssh_time_format
+    { '30' => 30, '30s' => 30, '2m' => 120, '1h30m' => 5400, '1d' => 86_400, '1W' => 604_800 }.each do |value, seconds|
+      assert_equal seconds, Net::SSH::Config.translate('connecttimeout' => value)[:timeout], value
+    end
+    assert_nil Net::SSH::Config.translate('connecttimeout' => '0s')[:timeout]
+    refute Net::SSH::Config.translate('connecttimeout' => '5x').key?(:timeout)
+  end
+
+  def test_server_alive_interval_accepts_openssh_time_format
+    assert_equal 60, Net::SSH::Config.translate('serveraliveinterval' => '1m')[:keepalive_interval]
+  end
+
   def test_load_with_regex_chars
     data = '
       Host |
