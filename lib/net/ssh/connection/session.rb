@@ -202,6 +202,8 @@ module Net
           loop_forever { break unless process(wait, &running) }
           begin
             process(0)
+          rescue Net::SSH::Disconnect
+            debug { "connection was closed by remote host after loop" }
           rescue IOError => e
             if e.message =~ /closed/
               debug { "stream was closed after loop => shallowing exception so it will be re-raised in next loop" }
@@ -269,6 +271,8 @@ module Net
         # Called by event loop to process available data before going to
         # event multiplexing
         def ev_preprocess(&block)
+          raise Net::SSH::Disconnect, "connection closed by remote host" if @remote_closed
+
           confirm_preopened_channels
           dispatch_incoming_packets(raise_disconnect_errors: false)
           each_channel { |id, channel| channel.process unless channel.local_closed? }
@@ -300,6 +304,10 @@ module Net
               if reader.fill.zero?
                 reader.close
                 stop_listening_to(reader)
+                if reader.equal?(transport.socket)
+                  @remote_closed = true
+                  raise Net::SSH::Disconnect, "connection closed by remote host"
+                end
               end
             end
           end
