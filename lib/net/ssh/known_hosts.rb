@@ -1,4 +1,3 @@
-require 'strscan'
 require 'openssl'
 require 'net/ssh/buffer'
 require 'net/ssh/authentication/ed25519_loader'
