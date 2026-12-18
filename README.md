@@ -55,6 +55,8 @@ RSA public key authentication likewise uses rsa-sha2-512 or rsa-sha2-256 by defa
 | Name                                 | Support                | Details  |
 |--------------------------------------|------------------------|----------|
 | mlkem768x25519-sha256                | OK                     | Post-quantum hybrid of ML-KEM-768 and X25519; needs the `net-ssh-ext` gem, or OpenSSL 3.5 or later and an `openssl` gem with `OpenSSL::PKey::PKey#decapsulate` |
+| sntrup761x25519-sha512               | OK                     | Post-quantum hybrid of sntrup761 and X25519; needs the `net-ssh-ext` gem |
+| sntrup761x25519-sha512@openssh.com   | OK                     | Same as sntrup761x25519-sha512, under the name OpenSSH 8.5 to 9.8 use |
 | curve25519-sha256                    | OK                     | Backed by Ruby OpenSSL raw X25519 APIs (`openssl >= 3.2.0`) |
 | curve25519-sha256@libssh.org         | OK                     | Backed by Ruby OpenSSL raw X25519 APIs (`openssl >= 3.2.0`) |
 | ecdh-sha2-nistp521                   | OK                     | [using weak elliptic curves](https://safecurves.cr.yp.to/) |

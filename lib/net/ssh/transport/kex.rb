@@ -8,6 +8,7 @@ require 'net/ssh/transport/kex/ecdh_sha2_nistp384'
 require 'net/ssh/transport/kex/ecdh_sha2_nistp521'
 require 'net/ssh/transport/kex/curve25519_sha256_loader'
 require 'net/ssh/transport/kex/mlkem768x25519_sha256'
+require 'net/ssh/transport/kex/sntrup761x25519_sha512'
 
 module Net::SSH::Transport
   module Kex
@@ -30,5 +31,10 @@ module Net::SSH::Transport
     end
 
     MAP['mlkem768x25519-sha256'] = Mlkem768X25519Sha256 if Mlkem768X25519Sha256::SUPPORTED
+
+    if Sntrup761X25519Sha512::SUPPORTED
+      MAP['sntrup761x25519-sha512'] = Sntrup761X25519Sha512
+      MAP['sntrup761x25519-sha512@openssh.com'] = Sntrup761X25519Sha512
+    end
   end
 end
