@@ -435,6 +435,22 @@ module Authentication
       assert_equal "\0\0\0\assh-rsa\0\0\0\011abcxyz123", manager.sign(rsa_pk, "hello, world")
     end
 
+    def test_sign_with_file_originated_mldsa44_ed25519_key_should_return_signature_blob
+      skip "ML-DSA-44/Ed25519 is not available" unless Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+
+      manager.stubs(:agent).returns(nil)
+      first = File.expand_path("/first")
+      key = Net::SSH::Authentication::MLDSA44Ed25519::PrivKey.new("\x01" * 64)
+      public_key = key.public_key
+      stub_file_private_key first, key, public_key
+      manager.each_identity { |identity| } # preload the known_identities
+
+      blob = Net::SSH::Buffer.new(manager.sign(public_key, "hello, world"))
+      assert_equal "ssh-mldsa44-ed25519", blob.read_string
+      assert public_key.ssh_do_verify(blob.read_string, "hello, world")
+      assert blob.eof?
+    end
+
     def test_sign_with_file_originated_key_should_raise_key_manager_error_if_unloadable
       manager.known_identities[rsa] = { from: :file, file: "/first" }
 

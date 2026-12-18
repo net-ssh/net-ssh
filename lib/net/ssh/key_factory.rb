@@ -2,6 +2,7 @@ require 'net/ssh/transport/openssl'
 require 'net/ssh/prompt'
 
 require 'net/ssh/authentication/ed25519_loader'
+require 'net/ssh/authentication/mldsa44_ed25519'
 require 'net/ssh/authentication/security_key'
 
 module Net
@@ -107,6 +108,7 @@ module Net
 
         def public_key_type?(type)
           /^(ssh-(rsa|dss|ed25519)|ecdsa-sha2-nistp\d+)(-cert-v01@openssh\.com)?$/.match?(type) ||
+            type == 'ssh-mldsa44-ed25519' ||
             Net::SSH::Authentication::SecurityKey.understands?(type)
         end
 

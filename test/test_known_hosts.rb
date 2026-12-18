@@ -281,6 +281,33 @@ class TestKnownHosts < NetSSHTest
     cert
   end
 
+  def test_search_for_then_add_mldsa44_ed25519_key
+    skip "ML-DSA-44/Ed25519 is not available" unless Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+
+    mldsa_key = Net::SSH::Authentication::MLDSA44Ed25519::PrivKey.new("\x01" * 64).public_key
+    Tempfile.open('known_hosts') do |f|
+      options = { user_known_hosts_file: f.path }
+      keys = Net::SSH::KnownHosts.search_for('mldsa.example.com', options)
+      assert_equal(0, keys.count)
+
+      keys.add_host_key(mldsa_key)
+
+      keys = Net::SSH::KnownHosts.search_for('mldsa.example.com', options)
+      assert_equal([mldsa_key.to_blob], keys.map(&:to_blob))
+      assert keys.first.matches_key?(mldsa_key)
+    end
+  end
+
+  def test_search_for_mldsa44_ed25519_key_from_file
+    skip "ML-DSA-44/Ed25519 is not available" unless Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+
+    mldsa_key = Net::SSH::Authentication::MLDSA44Ed25519::PrivKey.new("\x01" * 64).public_key
+    with_config_file(lines: ["mldsa.example.com ssh-mldsa44-ed25519 #{[mldsa_key.to_blob].pack('m0')}"]) do |path|
+      keys = Net::SSH::KnownHosts.search_for('mldsa.example.com', user_known_hosts_file: path, global_known_hosts_file: [])
+      assert_equal([mldsa_key.to_blob], keys.map(&:to_blob))
+    end
+  end
+
   def path(relative_path)
     File.join(File.dirname(__FILE__), relative_path)
   end

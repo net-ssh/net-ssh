@@ -266,6 +266,14 @@ module Authentication
         assert subject(keys: [ecdsa_key]).authenticate("ssh-connection", "jamis")
       end
 
+      def test_authenticate_should_offer_mldsa44_ed25519_key_by_default
+        skip "ML-DSA-44/Ed25519 is not available" unless Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+
+        mldsa_key = Net::SSH::Authentication::MLDSA44Ed25519::PrivKey.new("\x01" * 64).public_key
+        expect_offer_accepted(mldsa_key, "ssh-mldsa44-ed25519", composed_pubkey_algorithms)
+        assert subject(keys: [mldsa_key]).authenticate("ssh-connection", "jamis")
+      end
+
       def test_authenticate_should_skip_non_rsa_key_not_in_pubkey_algorithms
         transport(pubkey_algorithms: %w[rsa-sha2-256 ssh-rsa])
         assert_equal false, subject(keys: [ecdsa_key]).authenticate("ssh-connection", "jamis")

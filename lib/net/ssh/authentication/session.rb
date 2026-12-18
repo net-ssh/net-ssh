@@ -2,6 +2,7 @@ require 'net/ssh/loggable'
 require 'net/ssh/transport/constants'
 require 'net/ssh/authentication/constants'
 require 'net/ssh/authentication/key_manager'
+require 'net/ssh/authentication/mldsa44_ed25519'
 require 'net/ssh/authentication/methods/none'
 require 'net/ssh/authentication/methods/publickey'
 require 'net/ssh/authentication/methods/hostbased'
@@ -152,8 +153,10 @@ module Net
         # Returns an array of paths to the key files usually defined
         # by system default.
         def default_keys
-          %w[~/.ssh/id_ed25519 ~/.ssh/id_rsa ~/.ssh/id_dsa ~/.ssh/id_ecdsa
-             ~/.ssh2/id_ed25519 ~/.ssh2/id_rsa ~/.ssh2/id_dsa ~/.ssh2/id_ecdsa]
+          keys = %w[~/.ssh/id_ed25519 ~/.ssh/id_rsa ~/.ssh/id_dsa ~/.ssh/id_ecdsa]
+          # Skipped when unsupported, so an encrypted key doesn't prompt for a passphrase it can't use
+          keys << '~/.ssh/id_mldsa44_ed25519' if Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+          keys + %w[~/.ssh2/id_ed25519 ~/.ssh2/id_rsa ~/.ssh2/id_dsa ~/.ssh2/id_ecdsa]
         end
 
         # Returns an array of paths to the key files that should be used when
