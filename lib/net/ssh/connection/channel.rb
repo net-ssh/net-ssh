@@ -675,32 +675,21 @@ module Net
         LOCAL_WINDOW_SIZE_INCREMENT = 0x20000
         GOOD_LOCAL_MAXIUMUM_WINDOW_SIZE = 10 * LOCAL_WINDOW_SIZE_INCREMENT
 
-        # Updates the local window size by the given amount. If the window
-        # size drops to less than half of the local maximum (an arbitrary
-        # threshold), a CHANNEL_WINDOW_ADJUST message will be sent to the
-        # server telling it that the window size has grown.
         def update_local_window_size(size)
           @local_window_size -= size
-          return adjust_window_for_consumed if @grant_window_on_consume
-
-          if local_window_size < local_maximum_window_size / 2
-            connection.send_message(
-              Buffer.from(:byte, CHANNEL_WINDOW_ADJUST, :long, remote_id, :long, LOCAL_WINDOW_SIZE_INCREMENT)
-            )
-            @local_window_size += LOCAL_WINDOW_SIZE_INCREMENT
-
-            if @local_maximum_window_size < @local_window_size || @local_maximum_window_size < GOOD_LOCAL_MAXIUMUM_WINDOW_SIZE
-              @local_maximum_window_size += LOCAL_WINDOW_SIZE_INCREMENT
-            end
-          end
+          @local_consumed += size unless @grant_window_on_consume
+          adjust_window_for_consumed
         end
 
-        # Mirrors OpenSSH's channel_check_window: once the window is below half,
-        # give back what was consumed, growing the maximum window the same way
-        # #update_local_window_size does.
+        # Mirrors OpenSSH's channel_check_window: once the window is below half
+        # or more than three packets are outstanding, give back everything
+        # consumed so the full window stays in flight on high-latency links.
         def adjust_window_for_consumed
-          return if @local_consumed.zero? || local_window_size >= local_maximum_window_size / 2
+          return if @local_consumed.zero?
           return if remote_id.nil? || local_closed? || remote_closed?
+
+          outstanding = local_maximum_window_size - local_window_size
+          return unless local_window_size < local_maximum_window_size / 2 || outstanding > 3 * local_maximum_packet_size
 
           growth = (GOOD_LOCAL_MAXIUMUM_WINDOW_SIZE - local_maximum_window_size).clamp(0, LOCAL_WINDOW_SIZE_INCREMENT)
           adjust = @local_consumed + growth
