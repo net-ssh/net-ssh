@@ -1,4 +1,5 @@
 require 'shellwords'
+require 'tempfile'
 require 'uri'
 require 'net/ssh/proxy/command'
 
@@ -32,7 +33,14 @@ module Net
       #
       # The options apply to the first jump host only; any further hosts in
       # the chain are connected to by that host's own ssh.
+      #
+      # ssh reads the same config files as Net::SSH.start (its +:config+ option,
+      # or Net::SSH::Config.default_files), so jump host settings there apply.
       class Jump < Command
+        # Config.default_files as shipped: the files ssh reads without -F.
+        SSH_DEFAULT_FILES = %w[~/.ssh/config /etc/ssh_config /etc/ssh/ssh_config].freeze
+        private_constant :SSH_DEFAULT_FILES
+
         # The jump proxies
         attr_reader :jump_proxies
 
@@ -56,14 +64,14 @@ module Net
         def build_proxy_command_equivalent(connection_options = nil)
           raise ArgumentError, "no jump host given" if jump_proxies.empty?
 
-          config = connection_options && connection_options[:config]
+          config_file = ssh_config_file(connection_options ? connection_options.fetch(:config, true) : true)
           uri, *extra_jumps = jump_proxies.split(",", -1).map { |jump| validate_jump!(jump) }
 
           template = "ssh".dup
           template << " -l #{escape(uri.user)}" if uri.user
           template << " -p #{uri.port}" if uri.port
           template << " -J #{escape(extra_jumps.map { |jump| jump_spec(jump) }.join(','))}" unless extra_jumps.empty?
-          template << " -F #{escape(config)}" if config != true && config
+          template << " -F #{escape(config_file)}" if config_file
           @options.each do |key, values|
             Array(values).each { |value| template << " -o #{escape(key)}=#{escape(value)}" }
           end
@@ -74,6 +82,36 @@ module Net
         end
 
         private
+
+        # The -F argument that makes ssh read the same config files as Net::SSH. -F takes a
+        # single file, so a list is passed as a generated file that Includes each of them.
+        def ssh_config_file(config)
+          case config
+          when false, nil then nil
+          when true
+            generated_config_file(Net::SSH::Config.expandable_default_files) unless Net::SSH::Config.default_files == SSH_DEFAULT_FILES
+          when Array
+            config.size == 1 ? config.first : generated_config_file(config)
+          else config
+          end
+        end
+
+        def generated_config_file(files)
+          content = files.map { |file| "Include #{config_quote(File.expand_path(file))}\n" }.join
+          return @generated_config.path if @generated_config && @generated_config_content == content
+
+          @generated_config = Tempfile.new(["net-ssh-jump", ".conf"])
+          @generated_config.write(content)
+          @generated_config.close
+          @generated_config_content = content
+          @generated_config.path
+        end
+
+        def config_quote(path)
+          raise ArgumentError, "config file path contains a line break: #{path.inspect}" if path.match?(/[\r\n\0]/)
+
+          "\"#{path.gsub(/[\\"]/) { |char| "\\#{char}" }}\""
+        end
 
         # Like Net::SSH.start, reject nil option values (alone or in an Array)
         # rather than silently passing nothing or an empty value to ssh.

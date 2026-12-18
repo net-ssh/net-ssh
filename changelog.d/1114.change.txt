@@ -1,0 +1,1 @@
+ProxyJump now gives the spawned `ssh` the same config files Net::SSH reads, so jump host settings from files added to `Net::SSH::Config.default_files` (as sshkit does with `./.ssh/config`) or from a `config:` Array apply to every hop [#587, #1114]
