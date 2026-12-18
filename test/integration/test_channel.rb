@@ -59,7 +59,7 @@ class TestChannel < NetSSHTest
           ch[:result] ||= String.new
           ch[:result] << data
         end
-        assert_raises(IOError) { channel.wait }
+        assert_raises(Net::SSH::Disconnect) { channel.wait }
         res = channel[:result]
         assert_equal(res, "Begin\n")
       end

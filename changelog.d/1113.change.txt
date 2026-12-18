@@ -1,0 +1,1 @@
+Raise `Net::SSH::Disconnect` instead of `IOError: closed stream` when the server has closed the connection, e.g. after dropping an idle session, and the session is used again [#768]

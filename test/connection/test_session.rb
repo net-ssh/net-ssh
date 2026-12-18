@@ -499,11 +499,35 @@ module Connection
     end
 
     def test_ready_readers_that_cant_be_filled_should_be_removed
+      io = stub("io", pending_write?: false, fill: 0)
+      io.expects(:close)
+      session.listen_to(io)
+      IO.expects(:select).with([socket, io], [], nil, nil).returns([[io], [], []])
+      session.process
+      assert_equal [socket], session.listeners.keys
+    end
+
+    def test_transport_socket_eof_should_raise_disconnect
       socket.expects(:recv).returns("")
       socket.expects(:close)
       IO.expects(:select).with([socket], [], nil, nil).returns([[socket], [], []])
-      session.process
+      assert_raises(Net::SSH::Disconnect) { session.process }
       assert session.listeners.empty?
+    end
+
+    def test_process_after_transport_socket_eof_should_raise_disconnect
+      socket.expects(:recv).returns("")
+      socket.stubs(:close)
+      IO.expects(:select).with([socket], [], nil, nil).returns([[socket], [], []])
+      assert_raises(Net::SSH::Disconnect) { session.process }
+      assert_raises(Net::SSH::Disconnect) { session.process }
+    end
+
+    def test_loop_should_not_raise_when_transport_socket_eof_follows_loop_end
+      socket.expects(:recv).returns("")
+      socket.stubs(:close)
+      IO.expects(:select).with([socket], [], nil, 0).returns([[socket], [], []])
+      session.loop { false }
     end
 
     def test_ready_readers_that_are_registered_with_a_block_should_call_block_instead_of_fill
