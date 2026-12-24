@@ -53,7 +53,7 @@ module Authentication
       end
 
       def test_debug_log_uses_sha256_fingerprint_when_md5_is_unavailable
-        OpenSSL::Digest.stubs(:hexdigest).with { |alg, _| alg.to_s.upcase == 'MD5' }.raises(OpenSSL::Digest::DigestError, 'MD5 disabled')
+        OpenSSL::Digest.stubs(:hexdigest).with { |alg, _| alg.to_s.casecmp?('MD5') }.raises(OpenSSL::Digest::DigestError, 'MD5 disabled')
         ENV.stubs(:[]).with('USER').returns(nil)
         log = StringIO.new
         session.stubs(:logger).returns(Logger.new(log).tap { |l| l.level = Logger::DEBUG })

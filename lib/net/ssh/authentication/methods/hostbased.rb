@@ -52,7 +52,7 @@ module Net
               info { "hostbased failed (#{fingerprint(identity)})" }
 
               raise Net::SSH::Authentication::DisallowedMethod unless
-                message[:authentications].split(/,/).include? 'hostbased'
+                message[:authentications].split(",").include? 'hostbased'
 
               return false
             else

@@ -633,8 +633,9 @@ module Transport
         ssh-rsa ssh-dss ecdsa-sha2-nistp256 ecdsa-sha2-nistp384 ecdsa-sha2-nistp521
       ]
 
+      cert_versions = [0, 1]
       algorithm_types
-        .map { |t| [t, [0, 1].map { |n| "#{t}-cert-v0#{n}@openssh.com" }.push(t)] }
+        .map { |t| [t, cert_versions.map { |n| "#{t}-cert-v0#{n}@openssh.com" }.push(t)] }
         .each do |type, host_keys|
           host_keys.each do |hk|
             algorithms(host_key: hk).instance_eval { @host_key = hk }

@@ -53,16 +53,16 @@ module Net
 
           MAX_HEADER_LINES.times do
             @version = read_line(socket, deadline)
-            break if @version.match(/^SSH-/)
+            break if @version.match?(/^SSH-/)
 
             @header << @version
           end
-          raise Net::SSH::Exception, "no SSH version received in the first #{MAX_HEADER_LINES} lines" unless @version.match(/^SSH-/)
+          raise Net::SSH::Exception, "no SSH version received in the first #{MAX_HEADER_LINES} lines" unless @version.match?(/^SSH-/)
 
           @version.chomp!
           debug { "remote is `#{@version}'" }
 
-          raise Net::SSH::Exception, "incompatible SSH version `#{@version}'" unless @version.match(/^SSH-(1\.99|2\.0)-/)
+          raise Net::SSH::Exception, "incompatible SSH version `#{@version}'" unless @version.match?(/^SSH-(1\.99|2\.0)-/)
 
           raise Net::SSH::ConnectionTimeout, "timeout during client version negotiating" if timeout && !IO.select(nil, [socket], nil, timeout)
         end

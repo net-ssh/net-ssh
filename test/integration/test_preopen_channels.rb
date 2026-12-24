@@ -36,7 +36,7 @@ class TestPreopenChannels < NetSSHTest
       outputs = Array.new(3) { String.new }
       3.times { |i| ssh.exec("echo #{i}") { |_, _, data| outputs[i] << data } }
       ssh.loop
-      assert_equal(3.times.map { |i| "#{i}\n" }, outputs)
+      assert_equal(Array.new(3) { |i| "#{i}\n" }, outputs)
     end
   end
 

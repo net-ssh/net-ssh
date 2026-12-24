@@ -88,6 +88,8 @@ module Net
           })
         end
 
+        PROXY_KEYS = %w[proxyjump proxycommand].freeze
+
         # Load the OpenSSH configuration settings in the given +file+ for the
         # given +host+. If +settings+ is given, the options are merged into
         # that hash, with existing values taking precedence over newly parsed
@@ -104,7 +106,7 @@ module Net
           lineno = 0
           IO.foreach(file) do |line|
             lineno += 1
-            next if line =~ /^\s*(?:#.*)?$/
+            next if line.match?(/^\s*(?:#.*)?$/)
 
             # As in OpenSSH, the keyword ends at the first whitespace or "=".
             key, value = line.strip.split(/\s*=\s*|\s+/, 2)
@@ -169,7 +171,7 @@ module Net
 
             # ProxyCommand and ProxyJump override each other so they need to be tracked togeather
             [globals, settings].each do |hash|
-              %w[proxyjump proxycommand].each do |proxy_key|
+              PROXY_KEYS.each do |proxy_key|
                 if (proxy_value = hash.delete(proxy_key))
                   hash['proxy'] ||= [proxy_key, proxy_value]
                 end
@@ -261,7 +263,7 @@ module Net
           when :stricthostkeychecking
             hash[:verify_host_key] = translate_verify_host_key(value)
           when :ciphers
-            hash[:encryption] = value.split(/,/)
+            hash[:encryption] = value.split(",")
           when :hostbasedauthentication
             if value
               (hash[:auth_methods] << "hostbased").uniq!
@@ -269,13 +271,13 @@ module Net
               hash[:auth_methods].delete("hostbased")
             end
           when :hostkeyalgorithms
-            hash[:host_key] = value.split(/,/)
+            hash[:host_key] = value.split(",")
           when :hostname
             hash[:host_name] = value.gsub(/%h/, settings['host'])
           when :kexalgorithms
-            hash[:kex] = value.split(/,/)
+            hash[:kex] = value.split(",")
           when :macs
-            hash[:hmac] = value.split(/,/)
+            hash[:hmac] = value.split(",")
           when :serveralivecountmax
             hash[:keepalive_maxcount] = value.to_i if value
           when :connecttimeout
@@ -301,13 +303,13 @@ module Net
               hash[:auth_methods].delete('keyboard-interactive')
             end
           when :preferredauthentications
-            hash[:auth_methods] = value.split(/,/) # TODO we should place to preferred_auth_methods rather than auth_methods
+            hash[:auth_methods] = value.split(",") # TODO we should place to preferred_auth_methods rather than auth_methods
           when :proxy
             if (proxy = setup_proxy(*value))
               hash[:proxy] = proxy
             end
           when :pubkeyacceptedalgorithms, :pubkeyacceptedkeytypes
-            hash[:pubkey_algorithms] = value.split(/,/)
+            hash[:pubkey_algorithms] = value.split(",")
           when :pubkeyauthentication
             if value
               (hash[:auth_methods] << 'publickey').uniq!
@@ -333,12 +335,12 @@ module Net
         def setup_proxy(type, value)
           case type
           when 'proxycommand'
-            if value !~ /^none$/i
+            unless value.match?(/^none$/i)
               require 'net/ssh/proxy/command'
               Net::SSH::Proxy::Command.new(value)
             end
           when 'proxyjump'
-            if value !~ /^none$/i
+            unless value.match?(/^none$/i)
               require 'net/ssh/proxy/jump'
               Net::SSH::Proxy::Jump.new(value)
             end
@@ -465,7 +467,7 @@ module Net
           matched = false
           list.split(",").each do |pattern|
             negated = pattern.start_with?('!')
-            next unless string =~ pattern2regex(negated ? pattern[1..-1] : pattern, ignore_case: ignore_case)
+            next unless pattern2regex(negated ? pattern[1..-1] : pattern, ignore_case: ignore_case).match?(string)
             return false if negated
 
             matched = true

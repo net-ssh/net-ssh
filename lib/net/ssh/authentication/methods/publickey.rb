@@ -97,7 +97,7 @@ module Net
                 debug { "publickey failed (#{fingerprint(identity)})" }
 
                 raise Net::SSH::Authentication::DisallowedMethod unless
-                  message[:authentications].split(/,/).include? 'publickey'
+                  message[:authentications].split(",").include? 'publickey'
 
                 return false
               else

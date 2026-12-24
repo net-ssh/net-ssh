@@ -606,8 +606,8 @@ module Connection
       end
 
       alias loop_forever loop
-      def loop(&block)
-        loop_forever { break unless block.call }
+      def loop
+        loop_forever { break unless yield }
       end
 
       def test!

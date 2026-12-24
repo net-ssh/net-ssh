@@ -103,7 +103,7 @@ module Net
             # TODO add a hook for people to retrieve the banner when it is sent
 
             when USERAUTH_FAILURE
-              @allowed_auth_methods = packet[:authentications].split(/,/)
+              @allowed_auth_methods = packet[:authentications].split(",")
               @partial_success ||= packet[:partial_success]
               debug { "allowed methods: #{packet[:authentications]}" }
               return packet

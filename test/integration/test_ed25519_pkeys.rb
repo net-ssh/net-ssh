@@ -62,7 +62,7 @@ class TestED25519PKeys < NetSSHTest
   def test_with_only_ed25519_host_key
     config_lines = File.read('/etc/ssh/sshd_config').split("\n")
     config_lines = config_lines.map do |line|
-      if (line =~ /^HostKey /) && line !~ /ed25519/
+      if line.match?(/^HostKey /) && !line.include?("ed25519")
         "##{line}"
       else
         line

@@ -1185,6 +1185,8 @@ module Transport
     ciphers = Net::SSH::Transport::CipherFactory::SSH_TO_OSSL.keys + Net::SSH::Transport::CipherFactory::SSH_TO_CLASS.keys
     hmacs = Net::SSH::Transport::HMAC::MAP.keys + ["implicit"]
     implicit_ciphers = %w[chacha20-poly1305@openssh.com aes256-gcm@openssh.com aes128-gcm@openssh.com]
+    compressions = [false, :standard]
+    aead_nonce = ["000000000000000000000031"].pack('H*')
 
     ciphers.each do |cipher_name|
       unless Net::SSH::Transport::CipherFactory.supported?(cipher_name) && PACKETS.key?(cipher_name)
@@ -1200,7 +1202,7 @@ module Transport
       end
 
       hmacs.each do |hmac_name|
-        [false, :standard].each do |compress|
+        compressions.each do |compress|
           next if (hmac_name != "implicit" && implicit_ciphers.include?(cipher_name)) ||
                   (hmac_name == "implicit" && !implicit_ciphers.include?(cipher_name))
 
@@ -1218,7 +1220,7 @@ module Transport
                 Net::SSH::Transport::HMAC.get(hmac_name, "{}|", opts)
               end
 
-            cipher.nonce = ["000000000000000000000031"].pack('H*') if hmac.respond_to?(:aead) && hmac.aead
+            cipher.nonce = aead_nonce if hmac.respond_to?(:aead) && hmac.aead
 
             stream.server.set cipher: cipher, hmac: hmac, compression: compress
             stream.stubs(:recv).returns(PACKETS[cipher_name][hmac_name][compress])
@@ -1248,7 +1250,7 @@ module Transport
                 Net::SSH::Transport::HMAC.get(hmac_name, "{}|", opts)
               end
 
-            cipher.nonce = ["000000000000000000000031"].pack('H*') if hmac.respond_to?(:aead) && hmac.aead
+            cipher.nonce = aead_nonce if hmac.respond_to?(:aead) && hmac.aead
 
             srand(100)
             stream.client.set cipher: cipher, hmac: hmac, compression: compress

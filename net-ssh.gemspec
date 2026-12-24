@@ -40,4 +40,5 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "ostruct"
   spec.add_development_dependency "rake", "~> 12.0"
   spec.add_development_dependency "rubocop", "~> 1.28.0"
+  spec.add_development_dependency "rubocop-performance", "~> 1.19.0"
 end
