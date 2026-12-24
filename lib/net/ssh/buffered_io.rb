@@ -183,7 +183,7 @@ module Net
           debug { "connection was reset => shallowing exception:#{e}" }
           return 0
         rescue IOError => e
-          if e.message =~ /closed/ then
+          if e.message.include?("closed") then
             debug { "connection was reset => shallowing exception:#{e}" }
             return 0
           else
@@ -213,7 +213,7 @@ module Net
           close
           return 0
         rescue IOError => e
-          if e.message =~ /closed/ then
+          if e.message.include?("closed") then
             debug { "connection was reset => shallowing exception:#{e}" }
             return 0
           else

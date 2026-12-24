@@ -284,7 +284,7 @@ module Net
       # @revoked entries are not included, see revoked_keys_for.
       def keys_for(host, options = {})
         keys = []
-        entries = host.split(/,/)
+        entries = host.split(",")
         host_name = entries[0]
         host_ip = entries[1]
 
@@ -315,7 +315,7 @@ module Net
       # counts, so :check_host_ip can't narrow a revocation.
       def revoked_keys_for(host)
         keys = []
-        entries = host.split(/,/)
+        entries = host.split(",")
 
         each_entry do |marker, hostlist, key_content, comment|
           next unless marker == "@revoked"
@@ -348,7 +348,7 @@ module Net
       # stored as a HMAC-SHA1 hash in the known hosts.
       def known_host_hash?(hostlist, entries)
         if hostlist.size == 1 && hostlist.first =~ /\A\|1(\|.+){2}\z/
-          chunks = hostlist.first.split(/\|/)
+          chunks = hostlist.first.split("|")
           salt = chunks[2].unpack1("m")
           digest = OpenSSL::Digest.new('sha1')
           entries.each do |entry|

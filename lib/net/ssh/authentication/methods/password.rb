@@ -27,7 +27,7 @@ module Net
                 debug { "password failed" }
 
                 raise Net::SSH::Authentication::DisallowedMethod unless
-                  message[:authentications].split(/,/).include? 'password'
+                  message[:authentications].split(",").include? 'password'
 
                 password = nil
               end

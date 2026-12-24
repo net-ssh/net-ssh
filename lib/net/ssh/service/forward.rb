@@ -30,9 +30,9 @@ module Net
           @agent_forwarded = false
           @local_forwarded_sockets = {}
 
-          session.on_open_channel('forwarded-tcpip', &method(:forwarded_tcpip))
-          session.on_open_channel('auth-agent', &method(:auth_agent_channel))
-          session.on_open_channel('auth-agent@openssh.com', &method(:auth_agent_channel))
+          session.on_open_channel('forwarded-tcpip') { |connection, channel, packet| forwarded_tcpip(connection, channel, packet) }
+          session.on_open_channel('auth-agent') { |connection, channel, packet| auth_agent_channel(connection, channel, packet) }
+          session.on_open_channel('auth-agent@openssh.com') { |connection, channel, packet| auth_agent_channel(connection, channel, packet) }
         end
 
         # Starts listening for connections on the local host, and forwards them

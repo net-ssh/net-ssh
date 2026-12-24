@@ -20,7 +20,7 @@ module Net
               debug { "none failed" }
 
               raise Net::SSH::Authentication::DisallowedMethod unless
-                message[:authentications].split(/,/).include? 'none'
+                message[:authentications].split(",").include? 'none'
 
               return false
             else

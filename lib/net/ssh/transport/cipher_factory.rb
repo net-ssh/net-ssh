@@ -77,11 +77,11 @@ module Net
           cipher.padding = 0
 
           cipher.extend(Net::SSH::Transport::OpenSSLCipherExtensions)
-          if name =~ /-ctr(@openssh.org)?$/
-            if ossl_name !~ /-ctr/
-              cipher.extend(Net::SSH::Transport::CTR)
-            else
+          if name.match?(/-ctr(@openssh.org)?$/)
+            if ossl_name.include?("-ctr")
               cipher = Net::SSH::Transport::OpenSSLAESCTR.new(cipher)
+            else
+              cipher.extend(Net::SSH::Transport::CTR)
             end
           end
           cipher.iv = Net::SSH::Transport::KeyExpander.expand_key(cipher.iv_len, options[:iv], options)

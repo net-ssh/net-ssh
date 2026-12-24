@@ -205,7 +205,7 @@ module Net
           rescue Net::SSH::Disconnect
             debug { "connection was closed by remote host after loop" }
           rescue IOError => e
-            if e.message =~ /closed/
+            if e.message.include?("closed")
               debug { "stream was closed after loop => shallowing exception so it will be re-raised in next loop" }
             else
               raise
@@ -433,7 +433,7 @@ module Net
 
               channel.on_data do |ch2, data|
                 if block
-                  block.call(ch2, :stdout, data)
+                  yield(ch2, :stdout, data)
                 else
                   $stdout.print(data)
                 end
@@ -441,7 +441,7 @@ module Net
 
               channel.on_extended_data do |ch2, type, data|
                 if block
-                  block.call(ch2, :stderr, data)
+                  yield(ch2, :stderr, data)
                 else
                   $stderr.print(data)
                 end

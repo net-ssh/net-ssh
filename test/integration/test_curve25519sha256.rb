@@ -19,7 +19,7 @@ class TestCurve25519Sha256Keys < NetSSHTest
   def test_with_only_curve_kex
     config_lines = File.read('/etc/ssh/sshd_config').split("\n")
     config_lines = config_lines.map do |line|
-      if line =~ /^KexAlgorithms/
+      if line.match?(/^KexAlgorithms/)
         "##{line}"
       else
         line

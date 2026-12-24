@@ -19,7 +19,7 @@ class TestChacha20Poly1305Cipher < NetSSHTest
   def test_with_only_chacha20_cipher
     config_lines = File.read('/etc/ssh/sshd_config').split("\n")
     config_lines = config_lines.map do |line|
-      if line =~ /^Ciphers/
+      if line.match?(/^Ciphers/)
         "##{line}"
       else
         line

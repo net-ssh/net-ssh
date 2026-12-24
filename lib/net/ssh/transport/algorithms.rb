@@ -175,9 +175,9 @@ module Net
 
         # Returns true if the given packet can be processed during a key-exchange.
         def self.allowed_packet?(packet)
-          (1..4).include?(packet.type) ||
-          (6..19).include?(packet.type) ||
-          (21..49).include?(packet.type)
+          (1..4).cover?(packet.type) ||
+          (6..19).cover?(packet.type) ||
+          (21..49).cover?(packet.type)
         end
 
         # Instantiates a new Algorithms object, and prepares the hash of preferred
@@ -429,7 +429,7 @@ module Net
         def read_name_list(packet)
           list = packet.read_string or raise Net::SSH::Exception, "malformed KEXINIT packet from server"
 
-          list.split(/,/)
+          list.split(",")
         end
 
         # Given the #algorithms map of preferred algorithm types, this constructs

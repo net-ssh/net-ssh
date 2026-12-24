@@ -327,7 +327,7 @@ module Authentication
       end
 
       def test_debug_log_uses_sha256_fingerprint_when_md5_is_unavailable
-        OpenSSL::Digest.stubs(:hexdigest).with { |alg, _| alg.to_s.upcase == 'MD5' }.raises(OpenSSL::Digest::DigestError, 'MD5 disabled')
+        OpenSSL::Digest.stubs(:hexdigest).with { |alg, _| alg.to_s.casecmp?('MD5') }.raises(OpenSSL::Digest::DigestError, 'MD5 disabled')
         key = OpenSSL::PKey::EC.generate("prime256v1")
         expect_offer_accepted(key, "ecdsa-sha2-nistp256", composed_pubkey_algorithms)
         log = StringIO.new

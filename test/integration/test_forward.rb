@@ -67,11 +67,12 @@ end
 class TestForward < ForwardTestBase
   def start_server_closing_soon(exceptions = nil)
     server = TCPServer.open(0)
+    reset_on_close = [1, 0].pack("ii")
     Thread.start do
       loop do
         Thread.start(server.accept) do |client|
           client.recv(1024)
-          client.setsockopt(Socket::SOL_SOCKET, Socket::SO_LINGER, [1, 0].pack("ii"))
+          client.setsockopt(Socket::SOL_SOCKET, Socket::SO_LINGER, reset_on_close)
           client.close
         rescue StandardError
           exceptions << $!

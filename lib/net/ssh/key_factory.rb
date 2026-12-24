@@ -150,7 +150,7 @@ module Net
           end
 
           def self.encrypted_key?(key_data, error)
-            key_data.match(/ENCRYPTED/)
+            key_data.include?("ENCRYPTED")
           end
         end
 
@@ -202,18 +202,18 @@ module Net
         # Determine whether the file describes an RSA or DSA key, and return how load it
         # appropriately.
         def classify_key(data, filename)
-          if data.match(/-----BEGIN OPENSSH PRIVATE KEY-----/)
+          if data.include?("-----BEGIN OPENSSH PRIVATE KEY-----")
             Net::SSH::Authentication::ED25519Loader.raiseUnlessLoaded("OpenSSH keys only supported if ED25519 is available")
             return OpenSSHPrivateKeyType
           elsif OpenSSL::PKey.respond_to?(:read)
             return OpenSSLPKeyType
-          elsif data.match(/-----BEGIN DSA PRIVATE KEY-----/)
+          elsif data.include?("-----BEGIN DSA PRIVATE KEY-----")
             return OpenSSLDSAKeyType
-          elsif data.match(/-----BEGIN RSA PRIVATE KEY-----/)
+          elsif data.include?("-----BEGIN RSA PRIVATE KEY-----")
             return OpenSSLRSAKeyType
-          elsif data.match(/-----BEGIN EC PRIVATE KEY-----/)
+          elsif data.include?("-----BEGIN EC PRIVATE KEY-----")
             return OpenSSLECKeyType
-          elsif data.match(/-----BEGIN (.+) PRIVATE KEY-----/)
+          elsif data =~ /-----BEGIN (.+) PRIVATE KEY-----/
             raise OpenSSL::PKey::PKeyError, "not a supported key type '#{$1}'"
           else
             raise OpenSSL::PKey::PKeyError, "not a private key (#{filename})"

@@ -28,7 +28,7 @@ module Net
                 debug { "keyboard-interactive failed" }
 
                 raise Net::SSH::Authentication::DisallowedMethod unless
-                  message[:authentications].split(/,/).include? 'keyboard-interactive'
+                  message[:authentications].split(",").include? 'keyboard-interactive'
 
                 return false unless interactive?
 
