@@ -1,0 +1,1 @@
+Add rubocop-performance, fix its offenses on paths that run per connection, and disable the three cops whose rewrites are wrong or slower on supported Rubies [#1116]
