@@ -99,8 +99,7 @@ module Net
           base_dir ||= File.dirname(file)
           return settings unless File.readable?(file)
 
-          globals = {}
-          block_matched = block_seen = false
+          block_matched = true # options before the first Host or Match apply to every host
           lineno = 0
           IO.foreach(file) do |line|
             lineno += 1
@@ -138,22 +137,9 @@ module Net
                 block_matched = positive_hosts.any? { |h| host =~ pattern2regex(h) }
               end
 
-              block_seen = true
               settings[key] = host
             elsif key == 'match'
-              block_matched = eval_match_conditions(value, host, [user, settings['user'], globals['user']].compact.first, "#{file} line #{lineno}")
-              block_seen = true
-            elsif !block_seen
-              case key
-              when 'identityfile', 'certificatefile'
-                (globals[key] ||= []) << value
-              when 'include'
-                included_file_paths(base_dir, value).each do |file_path|
-                  globals = load(file_path, host, globals, base_dir, user: user)
-                end
-              else
-                globals[key] = value unless settings.key?(key)
-              end
+              block_matched = eval_match_conditions(value, host, user || settings['user'], "#{file} line #{lineno}")
             elsif block_matched
               case key
               when 'identityfile', 'certificatefile'
@@ -168,23 +154,14 @@ module Net
             end
 
             # ProxyCommand and ProxyJump override each other so they need to be tracked togeather
-            [globals, settings].each do |hash|
-              %w[proxyjump proxycommand].each do |proxy_key|
-                if (proxy_value = hash.delete(proxy_key))
-                  hash['proxy'] ||= [proxy_key, proxy_value]
-                end
+            %w[proxyjump proxycommand].each do |proxy_key|
+              if (proxy_value = settings.delete(proxy_key))
+                settings['proxy'] ||= [proxy_key, proxy_value]
               end
             end
           end
 
-          globals.merge(settings) do |key, oldval, newval|
-            case key
-            when 'identityfile', 'certificatefile'
-              oldval + newval
-            else
-              newval
-            end
-          end
+          settings
         end
 
         # Given a hash of OpenSSH configuration options, converts them into
