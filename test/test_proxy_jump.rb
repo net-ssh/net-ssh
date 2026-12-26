@@ -68,6 +68,59 @@ class TestProxyJump < NetSSHTest
     assert_equal "ssh -W %h:%p proxy", proxy.command_line_template
   end
 
+  def test_config_true_with_extra_default_files_passes_them_all
+    Net::SSH::Config.stubs(:default_files).returns(%w[~/.ssh/config /etc/ssh_config /etc/ssh/ssh_config /project/.ssh/config])
+    proxy = Net::SSH::Proxy::Jump.new("proxy")
+    proxy.build_proxy_command_equivalent(config: true)
+    config_file = assert_generated_config(proxy)
+    assert_equal ["Include \"#{File.expand_path('~/.ssh/config')}\"\n",
+                  "Include \"/etc/ssh_config\"\n",
+                  "Include \"/etc/ssh/ssh_config\"\n",
+                  "Include \"/project/.ssh/config\"\n"], File.readlines(config_file)
+  end
+
+  def test_config_omitted_with_extra_default_files_passes_them_all
+    Net::SSH::Config.stubs(:default_files).returns(%w[~/.ssh/config /etc/ssh_config /etc/ssh/ssh_config /project/.ssh/config])
+    proxy = Net::SSH::Proxy::Jump.new("proxy")
+    proxy.build_proxy_command_equivalent(user: "deploy")
+    assert_equal 4, File.readlines(assert_generated_config(proxy)).size
+  end
+
+  def test_config_nil
+    proxy = Net::SSH::Proxy::Jump.new("proxy")
+    proxy.build_proxy_command_equivalent(config: nil)
+    assert_equal "ssh -W %h:%p proxy", proxy.command_line_template
+  end
+
+  def test_config_array_passes_every_file
+    proxy = Net::SSH::Proxy::Jump.new("a@proxy:2222,b@proxy2")
+    proxy.build_proxy_command_equivalent(config: ["/home/user/config", "/home/my \"quoted\" dir\\config"])
+    config_file = assert_generated_config(proxy, prefix: "ssh -l a -p 2222 -J b@proxy2 ")
+    assert_equal ["Include \"/home/user/config\"\n",
+                  "Include \"/home/my \\\"quoted\\\" dir\\\\config\"\n"], File.readlines(config_file)
+  end
+
+  def test_config_array_with_one_file
+    proxy = Net::SSH::Proxy::Jump.new("proxy")
+    proxy.build_proxy_command_equivalent(config: ["/home/user/my config"])
+    assert_equal "ssh -F /home/user/my\\ config -W %h:%p proxy", proxy.command_line_template
+  end
+
+  def test_config_array_with_newline_in_path_is_rejected
+    proxy = Net::SSH::Proxy::Jump.new("proxy")
+    assert_raises(ArgumentError) { proxy.build_proxy_command_equivalent(config: ["/a", "/b\nProxyCommand id"]) }
+  end
+
+  def test_generated_config_is_reused_while_the_files_do_not_change
+    proxy = Net::SSH::Proxy::Jump.new("proxy")
+    proxy.build_proxy_command_equivalent(config: ["/a", "/b"])
+    first = proxy.command_line_template
+    proxy.build_proxy_command_equivalent(config: ["/a", "/b"])
+    assert_equal first, proxy.command_line_template
+    proxy.build_proxy_command_equivalent(config: ["/a", "/c"])
+    refute_equal first, proxy.command_line_template
+  end
+
   def test_options
     proxy = Net::SSH::Proxy::Jump.new("proxy", options: { "StrictHostKeyChecking" => "no", "UserKnownHostsFile" => "/dev/null", ConnectTimeout: 5 })
     proxy.build_proxy_command_equivalent
@@ -129,5 +182,15 @@ class TestProxyJump < NetSSHTest
      "proxy1,jump/path", "proxy1,jump?x", "proxy1,jump#x", "proxy1,user:secret@jump", "proxy1,", "proxy1,,proxy3"].each do |jump|
       assert_raises(ArgumentError, jump.inspect) { Net::SSH::Proxy::Jump.new(jump).build_proxy_command_equivalent }
     end
+  end
+
+  private
+
+  def assert_generated_config(proxy, prefix: "ssh ")
+    match = /\A#{Regexp.escape(prefix)}-F (\S+) -W %h:%p \S+\z/.match(proxy.command_line_template)
+    assert match, proxy.command_line_template
+    config_file = Shellwords.split(match[1].gsub("%%", "%")).first
+    assert File.file?(config_file), config_file
+    config_file
   end
 end
