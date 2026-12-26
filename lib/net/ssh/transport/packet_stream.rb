@@ -53,7 +53,7 @@ module Net
                 Socket.getnameinfo(sockaddr).first
               rescue StandardError
                 begin
-                  Addrinfo.getaddrinfo(Socket.gethostname, nil, nil, :STREAM, nil, Socket::AI_CANONNAME).first.canonname
+                  Addrinfo.getaddrinfo(Socket.gethostname, nil, nil, :STREAM, nil, Socket::AI_CANONNAME).first.canonname || Socket.gethostname
                 rescue StandardError
                   lwarn { "the client ipaddr/name could not be determined" }
                   "unknown"
