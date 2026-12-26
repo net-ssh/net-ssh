@@ -1,0 +1,1 @@
+In ssh_config, options before the first `Host` or `Match` now take precedence over the same options in later blocks, and the first of them wins, as in OpenSSH; they were overridden, so Net::SSH could use another user, port or host name than `ssh`
