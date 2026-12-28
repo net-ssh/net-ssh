@@ -300,6 +300,9 @@ module Net
             Net::SSH::Buffer.from(:string, priv_key.to_blob, :bignum, priv_key.key.d,
                                   :bignum, priv_key.key.iqmp, :bignum, priv_key.key.p,
                                   :bignum, priv_key.key.q).to_s
+          when /^ssh-mldsa44-ed25519$/
+            Net::SSH::Buffer.from(:string, priv_key.public_key_bytes,
+                                  :string, priv_key.private_key_bytes).to_s
           end
         end
       end

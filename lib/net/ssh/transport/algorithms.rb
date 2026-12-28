@@ -8,6 +8,7 @@ require 'net/ssh/transport/kex'
 require 'net/ssh/transport/kex/curve25519_sha256_loader'
 require 'net/ssh/transport/server_version'
 require 'net/ssh/authentication/ed25519_loader'
+require 'net/ssh/authentication/mldsa44_ed25519'
 require 'net/ssh/authentication/security_key'
 
 module Net
@@ -72,6 +73,16 @@ module Net
             'ssh-ed25519-cert-v01@openssh.com',
             'ssh-ed25519'
           )
+        end
+        # Offered right after ssh-ed25519 until a released OpenSSH prefers it, as
+        # support depends on the local OpenSSL: a host known only by its ML-DSA key
+        # would be unknown to a machine whose OpenSSL lacks ML-DSA.
+        if Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
+          %i[host_key pubkey_algorithms].each do |kind|
+            algorithms = DEFAULT_ALGORITHMS[kind]
+            ed25519 = algorithms.index('ssh-ed25519')
+            algorithms.insert(ed25519 ? ed25519 + 1 : algorithms.size, 'ssh-mldsa44-ed25519')
+          end
         end
 
         if Net::SSH::Transport::Kex::Curve25519Sha256Loader::LOADED

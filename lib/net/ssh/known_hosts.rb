@@ -2,6 +2,7 @@ require 'strscan'
 require 'openssl'
 require 'net/ssh/buffer'
 require 'net/ssh/authentication/ed25519_loader'
+require 'net/ssh/authentication/mldsa44_ed25519'
 
 module Net
   module SSH
@@ -204,6 +205,7 @@ module Net
                           ecdsa-sha2-nistp521-cert-v01@openssh.com]
 
       SUPPORTED_TYPE.push('ssh-ed25519', 'ssh-ed25519-cert-v01@openssh.com') if Net::SSH::Authentication::ED25519Loader::LOADED
+      SUPPORTED_TYPE.push('ssh-mldsa44-ed25519') if Net::SSH::Authentication::MLDSA44Ed25519::SUPPORTED
 
       class << self
         # Searches all known host files (see KnownHosts.hostfiles) for all keys
