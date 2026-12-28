@@ -280,6 +280,13 @@ module Net
           def self.read(data, password)
             OpenSSHPrivateKeyLoader.read(data, password)
           end
+
+          # Wraps an Ed25519 key parsed by OpenSSL, e.g. from a PKCS#8 file.
+          def self.from_pkey(pkey)
+            public_key = pkey.raw_public_key
+            private_key = pkey.raw_private_key + public_key
+            new(Net::SSH::Buffer.from(:string, public_key, :string, private_key, :string, ""))
+          end
         end
       end
     end

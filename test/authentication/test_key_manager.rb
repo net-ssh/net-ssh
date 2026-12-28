@@ -251,6 +251,19 @@ module Authentication
       assert_equal [rsa_pk.to_blob, ecdsa_sha2_nistp256_pk.to_blob], identities.map(&:to_blob)
     end
 
+    def test_each_identity_should_load_pkcs8_ed25519_key_data
+      skip "Ed25519 is not available" unless Net::SSH::Authentication::ED25519Loader::LOADED
+
+      manager.stubs(:agent).returns(nil)
+      manager.add_key_data(OpenSSL::PKey.generate_key("ED25519").private_to_pem)
+
+      identities = []
+      manager.each_identity { |identity| identities << identity }
+
+      assert_equal ["ssh-ed25519"], identities.map(&:ssh_type)
+      assert_equal :key_data, manager.known_identities[identities.first][:from]
+    end
+
     def test_each_identity_should_use_cert_data
       manager.stubs(:agent).returns(nil)
 

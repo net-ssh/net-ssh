@@ -156,7 +156,13 @@ module Net
 
         class OpenSSLPKeyType < OpenSSLKeyTypeBase
           def self.read(key_data, passphrase)
-            open_ssl_class.read(key_data, passphrase || 'invalid')
+            key = open_ssl_class.read(key_data, passphrase || 'invalid')
+            ed25519?(key) ? Net::SSH::Authentication::ED25519::PrivKey.from_pkey(key) : key
+          end
+
+          # OpenSSL has no Ed25519 class: it returns a plain PKey, without the methods net-ssh adds to RSA, DSA and EC.
+          def self.ed25519?(key)
+            key.instance_of?(OpenSSL::PKey::PKey) && key.oid == "ED25519"
           end
 
           def self.open_ssl_class

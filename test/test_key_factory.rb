@@ -223,6 +223,28 @@ class TestKeyFactory < NetSSHTest
     end
   end
 
+  def test_load_pkcs8_private_ed25519_key_should_return_key_that_signs
+    skip "Ed25519 is not available" unless Net::SSH::Authentication::ED25519Loader::LOADED
+
+    File.expects(:read).with(@key_file).returns(ed25519_key_pkcs8)
+    key = Net::SSH::KeyFactory.load_private_key(@key_file)
+
+    assert_equal "ssh-ed25519", key.ssh_type
+    assert_equal ed25519_key_fingerprint_sha256, key.public_key.fingerprint("sha256")
+    assert key.public_key.ssh_do_verify(key.ssh_do_sign("data"), "data")
+  end
+
+  def test_load_encrypted_pkcs8_private_ed25519_key_should_prompt_for_password_and_return_key
+    skip "Ed25519 is not available" unless Net::SSH::Authentication::ED25519Loader::LOADED
+
+    prompt = MockPrompt.new
+    File.expects(:read).with(@key_file).returns(encrypted_ed25519_key_pkcs8)
+    prompt.expects(:_ask).with("Enter passphrase for #{@key_file}:", has_entries(type: 'private_key', filename: @key_file), false).returns("password")
+    key = Net::SSH::KeyFactory.load_private_key(@key_file, nil, true, prompt)
+
+    assert_equal ed25519_key_fingerprint_sha256, key.public_key.fingerprint("sha256")
+  end
+
   def test_load_openssh_format_private_RSA_key_with_windows_newlines
     skip "OpenSSH private key loader requires Ed25519 support" unless Net::SSH::Authentication::ED25519Loader::LOADED
 
@@ -388,6 +410,30 @@ class TestKeyFactory < NetSSHTest
       WEKt5v3QsUEgVrzkM4K9UbI=
       -----END PRIVATE KEY-----
     EOF
+  end
+
+  # Generated with `openssl genpkey -algorithm ed25519`; the encrypted one is the same key.
+  def ed25519_key_pkcs8
+    <<~EOF
+      -----BEGIN PRIVATE KEY-----
+      MC4CAQAwBQYDK2VwBCIEIFYU+v3Ki8yVSn+tgwo5v+kaA8d7SQ7afGXqqjXjRz7h
+      -----END PRIVATE KEY-----
+    EOF
+  end
+
+  def encrypted_ed25519_key_pkcs8
+    <<~EOF
+      -----BEGIN ENCRYPTED PRIVATE KEY-----
+      MIGbMFcGCSqGSIb3DQEFDTBKMCkGCSqGSIb3DQEFDDAcBAil4dEGXw4JjQICCAAw
+      DAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEJ7t3OCkRohYu2TRxpOK1TQEQKPK
+      Gq3S1xGbVUjf4r7PVGS0Kqw/GlFNkBEkWCcPdbOiJlYBekhR6Qgr0IJEcTRyo38X
+      USgIi4dJsYcOk4WL1Ro=
+      -----END ENCRYPTED PRIVATE KEY-----
+    EOF
+  end
+
+  def ed25519_key_fingerprint_sha256
+    'SHA256:t6tdbI79Ge6q9Axxid7+0MibbgFQLjTuEQGY/Ur1iGg'
   end
 
   def rsa_key_openssh
