@@ -1,0 +1,1 @@
+Load Ed25519 private keys in PKCS#8 format (`BEGIN PRIVATE KEY`), which failed with `undefined method 'public_key' for an instance of OpenSSL::PKey::PKey` [#1122]
