@@ -283,7 +283,8 @@ module Net
     #   remote environment. Names may be given as String or Regexp.
     # * :set_env => a hash of environment variable names and values to set to the
     #   remote environment. Override the ones if specified in +send_env+.
-    # * :timeout => how long to wait for the initial connection to be made
+    # * :timeout => how long to wait for the initial connection to be made, and
+    #   for the server's next packet while the keys are exchanged
     # * :user => the user name to log in as; this overrides the +user+
     #   parameter, and is primarily only useful when provided via an SSH
     #   configuration file.
