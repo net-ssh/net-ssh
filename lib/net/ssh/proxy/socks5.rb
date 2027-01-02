@@ -104,7 +104,7 @@ module Net
             len = socket.recv(1).getbyte(0)
             hostname = socket.recv(len)
           when 4
-            ipv6addr hostname = socket.recv(16)
+            socket.recv(16) # get sixteen bytes for IPv6 address
           else
             socket.close
             raise ConnectError, "Illegal response type"
