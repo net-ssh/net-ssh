@@ -116,7 +116,24 @@ class TestConfig < NetSSHTest
   def test_load_with_no_host
     config = Net::SSH::Config.load(config(:nohost), "test.host")
     assert_equal %w(~/.ssh/id_dsa ~/.ssh/id_rsa), config['identityfile']
-    assert_equal 1985, config['port']
+    assert_equal 1980, config['port']
+  end
+
+  def test_options_before_first_host_take_precedence
+    data = '
+      User alice
+      User bob
+      ProxyJump jump1
+      Host example
+        User carol
+        ProxyJump jump2
+    '
+    with_config_from_data data do |f|
+      options = Net::SSH::Config.for("example", [f])
+      assert_equal 'alice', options[:user]
+      options[:proxy].build_proxy_command_equivalent
+      assert_equal 'ssh -W %h:%p jump1', options[:proxy].command_line_template
+    end
   end
 
   def test_load_with_multiple_hosts
