@@ -1,0 +1,1 @@
+Connecting through `Net::SSH::Proxy::SOCKS5` no longer raises `NoMethodError` when the proxy replies with an IPv6 address
