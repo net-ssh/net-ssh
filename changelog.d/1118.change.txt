@@ -1,0 +1,1 @@
+Look up the local hostname for hostbased authentication with `Addrinfo.getaddrinfo` instead of `Socket.gethostbyname`, which was removed in Ruby 4.1

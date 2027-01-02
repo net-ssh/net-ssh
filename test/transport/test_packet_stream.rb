@@ -22,21 +22,39 @@ module Transport
       assert_equal "1.2.3.4", stream.client_name
     end
 
-    def test_client_name_when_getnameinfo_fails_but_gethostbyname_works
+    def test_client_name_when_getnameinfo_fails_but_getaddrinfo_works
       stream.expects(:getsockname).returns(:sockaddr)
       Socket.expects(:getnameinfo).with(:sockaddr, Socket::NI_NAMEREQD).raises(SocketError)
       Socket.expects(:getnameinfo).with(:sockaddr).raises(SocketError)
-      Socket.expects(:gethostname).returns(:hostname)
-      Socket.expects(:gethostbyname).with(:hostname).returns(["net.ssh.test"])
+      Socket.expects(:gethostname).returns("client")
+      Addrinfo.expects(:getaddrinfo).with("client", nil, nil, :STREAM, nil, Socket::AI_CANONNAME).returns([stub(canonname: "net.ssh.test")])
       assert_equal "net.ssh.test", stream.client_name
     end
 
-    def test_client_name_when_getnameinfo_and_gethostbyname_all_fail
+    def test_client_name_falls_back_to_the_hostname_when_getaddrinfo_gives_no_canonname
       stream.expects(:getsockname).returns(:sockaddr)
       Socket.expects(:getnameinfo).with(:sockaddr, Socket::NI_NAMEREQD).raises(SocketError)
       Socket.expects(:getnameinfo).with(:sockaddr).raises(SocketError)
-      Socket.expects(:gethostname).returns(:hostname)
-      Socket.expects(:gethostbyname).with(:hostname).raises(SocketError)
+      Socket.stubs(:gethostname).returns("client")
+      Addrinfo.expects(:getaddrinfo).with("client", nil, nil, :STREAM, nil, Socket::AI_CANONNAME).returns([stub(canonname: nil)])
+      assert_equal "client", stream.client_name
+    end
+
+    # Resolves for real: a stubbed lookup would pass even on a Ruby that no longer has the method.
+    def test_client_name_when_getnameinfo_fails_resolves_the_local_hostname
+      stream.expects(:getsockname).returns(:sockaddr)
+      Socket.expects(:getnameinfo).with(:sockaddr, Socket::NI_NAMEREQD).raises(SocketError)
+      Socket.expects(:getnameinfo).with(:sockaddr).raises(SocketError)
+      Socket.expects(:gethostname).returns("localhost")
+      refute_equal "unknown", stream.client_name
+    end
+
+    def test_client_name_when_getnameinfo_and_getaddrinfo_all_fail
+      stream.expects(:getsockname).returns(:sockaddr)
+      Socket.expects(:getnameinfo).with(:sockaddr, Socket::NI_NAMEREQD).raises(SocketError)
+      Socket.expects(:getnameinfo).with(:sockaddr).raises(SocketError)
+      Socket.expects(:gethostname).returns("client")
+      Addrinfo.expects(:getaddrinfo).raises(SocketError)
       assert_equal "unknown", stream.client_name
     end
 
