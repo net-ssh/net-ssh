@@ -1,0 +1,1 @@
+A server that goes silent before sending its KEXINIT, when connecting or re-keying, no longer keeps the client waiting forever at full CPU: `Transport::Session#wait` sleeps until the socket is readable and raises `Net::SSH::ConnectionTimeout` once `:timeout` has passed

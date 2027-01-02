@@ -3,6 +3,8 @@ require 'net/ssh/transport/session'
 require 'net/ssh/connection/constants'
 require 'net/ssh/proxy/http'
 require 'logger'
+require 'socket'
+require 'timeout'
 
 # mocha adds #verify to Object, which throws off the host-key-verifier part of
 # these tests.
@@ -424,6 +426,80 @@ module Transport
       n = 0
       session.wait { (n += 1) > 2 }
       assert_equal [p1, p2], session.queue
+    end
+
+    def test_wait_should_sleep_until_socket_is_readable_after_an_empty_read
+      session!(timeout: 7)
+      session.expects(:poll_message).with(:nonblock, false).times(2).returns(nil)
+      IO.expects(:select).with([socket], nil, nil, 7).returns([[socket], [], []])
+
+      n = 0
+      session.wait { (n += 1) > 2 }
+    end
+
+    def test_wait_should_sleep_without_limit_when_timeout_is_not_set
+      session!
+      session.expects(:poll_message).times(2).returns(nil)
+      IO.expects(:select).with([socket], nil, nil, nil).returns([[socket], [], []])
+
+      n = 0
+      session.wait { (n += 1) > 2 }
+    end
+
+    def test_wait_should_raise_connection_timeout_if_socket_stays_silent
+      session!(timeout: 7)
+      session.expects(:poll_message).returns(nil)
+      IO.expects(:select).with([socket], nil, nil, 7).returns(nil)
+
+      error = assert_raises(Net::SSH::ConnectionTimeout) { session.wait { false } }
+      assert_equal "timeout waiting for next packet", error.message
+    end
+
+    def test_wait_should_not_sleep_if_block_returns_truth_after_an_empty_read
+      session!
+      session.expects(:poll_message).returns(nil)
+      IO.expects(:select).never
+
+      n = 0
+      session.wait { (n += 1) > 1 }
+    end
+
+    def test_wait_should_not_sleep_after_reading_a_packet
+      session!
+      packet = P(:byte, SERVICE_ACCEPT, :string, "test")
+      session.expects(:poll_message).times(2).returns(packet)
+      IO.expects(:select).never
+
+      n = 0
+      session.wait { (n += 1) > 2 }
+    end
+
+    def test_wait_without_block_should_not_sleep
+      session!
+      session.expects(:poll_message).returns(nil)
+      IO.expects(:select).never
+
+      session.wait
+    end
+
+    def test_initialize_should_time_out_if_server_goes_silent_after_its_version
+      server = TCPServer.new("127.0.0.1", 0)
+      peer = nil
+      acceptor = Thread.new do
+        peer = server.accept
+        peer.write("SSH-2.0-test\r\n")
+      end
+
+      assert_raises(Net::SSH::ConnectionTimeout) do
+        Timeout.timeout(10) do
+          Net::SSH::Transport::Session.new("127.0.0.1", port: server.addr[1], timeout: 0.2,
+                                                        user_known_hosts_file: [], global_known_hosts_file: [])
+        end
+      end
+    ensure
+      acceptor&.kill
+      peer&.close
+      server&.close
     end
 
     def test_push_should_enqueue_packet

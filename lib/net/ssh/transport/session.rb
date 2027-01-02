@@ -243,13 +243,24 @@ module Net
         # Waits (blocks) until the given block returns true. If no block is given,
         # this just waits long enough to see if there are any pending packets. Any
         # packets read are enqueued (see #push).
+        #
+        # While the block returns false and there is nothing to read, this sleeps
+        # until the socket becomes readable. If the :timeout option is set and
+        # the server stays silent for that long, Net::SSH::ConnectionTimeout is
+        # raised.
         def wait
+          idle = false
+
           loop do
             break if block_given? && yield
+
+            raise Net::SSH::ConnectionTimeout, "timeout waiting for next packet" if idle && !IO.select([socket], nil, nil, options[:timeout])
 
             message = poll_message(:nonblock, false)
             push(message) if message
             break if !block_given?
+
+            idle = message.nil?
           end
         end
 

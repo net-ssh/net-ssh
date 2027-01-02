@@ -120,6 +120,7 @@ Lint/IncompatibleIoSelectWithFiberScheduler:
     - 'lib/net/ssh/proxy/command.rb'
     - 'lib/net/ssh/transport/packet_stream.rb'
     - 'lib/net/ssh/transport/server_version.rb'
+    - 'lib/net/ssh/transport/session.rb'
 
 # Offense count: 2
 # This cop supports unsafe auto-correction (--auto-correct-all).
