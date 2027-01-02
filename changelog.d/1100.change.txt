@@ -1,0 +1,1 @@
+Add the sntrup761x25519-sha512 post-quantum hybrid key exchange (sntrup761 + X25519), also under its older name sntrup761x25519-sha512@openssh.com, offered after mlkem768x25519-sha256 when the net-ssh-ext gem with sntrup761 is installed
